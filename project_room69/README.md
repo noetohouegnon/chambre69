@@ -7,6 +7,7 @@ commande finalisée sur WhatsApp, espace d'administration sans serveur.
 |---|---|---|
 | [`ADMINISTRATION.md`](ADMINISTRATION.md) | la gérante | ajouter / retirer des pièces et des photos, boutiques, témoignages |
 | [`DEPLOYMENT.md`](DEPLOYMENT.md) | le responsable du site | mise en ligne sur OVH (robot GitHub), domaine, accès |
+| [`GUIDE_AUTONOME.md`](GUIDE_AUTONOME.md) | le responsable du site | tout faire sans assistant : mise en ligne, formation de la gérante, dépannage |
 | [`LIVRAISON_V2.md`](LIVRAISON_V2.md) | historique | ce qui a été livré en V2 |
 
 ## Architecture
