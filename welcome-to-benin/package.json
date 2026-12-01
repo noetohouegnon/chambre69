@@ -1,0 +1,26 @@
+{
+  "name": "welcome-to-benin-film",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render:vertical": "remotion render src/index.ts WTB-Vertical out/welcome-to-benin-vertical.mp4 --codec=h264 --audio-codec=aac --crf=18",
+    "render:horizontal": "remotion render src/index.ts WTB-Horizontal out/welcome-to-benin-horizontal.mp4 --codec=h264 --audio-codec=aac --crf=18"
+  },
+  "dependencies": {
+    "@fontsource/petrona": "5.3.0",
+    "@fontsource/sora": "5.3.0",
+    "@remotion/cli": "4.0.250",
+    "@remotion/google-fonts": "4.0.250",
+    "@remotion/media-utils": "4.0.250",
+    "@remotion/player": "4.0.250",
+    "@remotion/transitions": "4.0.250",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "esbuild": "0.28.2",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.250",
+    "typescript": "5.6.3"
+  }
+}
