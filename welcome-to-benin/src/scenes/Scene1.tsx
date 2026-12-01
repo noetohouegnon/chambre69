@@ -32,9 +32,9 @@ export const Scene1: React.FC = () => {
       <GoldDust count={26} opacity={0.65} />
 
       <Title text={COPY.s1.a} at={s(2.3)} until={s(5.3)} size={isV ? 138 : 150} weight={600} spacing={0.14} caps
-        style={{ top: isV ? '33%' : '38%', paddingLeft: '0.14em' }} stagger={5} />
+        style={{ top: isV ? '56%' : '38%', paddingLeft: '0.14em' }} stagger={5} />
       <Title text={COPY.s1.b} at={s(5.5)} until={s(10.1)} size={isV ? 84 : 104} weight={400} italic
-        style={{ top: isV ? '33%' : '38%' }} stagger={4} />
+        style={{ top: isV ? '56%' : '38%' }} stagger={4} />
 
       <Tag text="GANVIÉ" at={s(0.9)} until={s(3.7)} style={tagPos} />
       <Tag text="BOUCHE DU ROY" at={s(6.9)} until={s(8.8)} style={tagPos} />

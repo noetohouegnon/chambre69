@@ -9,7 +9,8 @@
 | Images du Bénin | Photos et vidéo hero du site officiel (Ganvié, Grand-Popo, Bouche du Roy, Ouidah, Cotonou, Abomey, Atacora) |
 | Freepik / Pexels / Pixabay | **Non utilisés** : accès impossible depuis l'environnement (403 / hôtes bloqués) |
 | Musique | **Originale, synthétisée par code** (aucun générateur musical disponible) |
-| Voix | ElevenLabs, voix « Nafi », 1 prise (972 crédits) |
+| Voix | ElevenLabs, voix « Nafi ». Prononciation demandée : « Welcome to **Bénine** » (texte envoyé au moteur de voix ; l'écran garde l'orthographe « Welcome to benin »). 2 prises au total (972 + 974 crédits) ; la 2e, plus lente de 1,2 s, est accélérée de 1,9 % pour garder le calage. Ancienne prise conservée dans `public/assets/voiceover/voiceover-nafi-v1.mp3` |
+| Textes à l'écran (9:16) | Descendus dans la moitié basse. Les bulles « Badge Vérifié » et « Contact direct » sont placées sous le téléphone et ne recouvrent plus aucun texte des captures |
 
 ## Mesures effectuées sur les fichiers finaux
 | Contrôle | Vertical | Horizontal |
@@ -26,7 +27,7 @@
 | Prévisualisation navigateur | testée (lecture, pause, début, progression, scènes, format) | — |
 
 ## Ce que je n'ai PAS pu vérifier
-- **L'écoute.** Je ne peux pas entendre l'audio. La musique et l'équilibre voix/musique (≈ 11 dB d'écart calculé) sont mesurés, pas écoutés. À écouter avant diffusion.
+- **L'écoute.** Je ne peux pas entendre l'audio, donc la prononciation « Bénine » n'est pas vérifiée à l'oreille (la transcription automatique rend bien « Bénine »). La musique et l'équilibre voix/musique (≈ 11 dB d'écart calculé) sont mesurés, pas écoutés. À écouter avant diffusion.
 - **La lecture sur de vrais smartphones** et les réglages propres à Instagram / TikTok / Facebook.
 - **Le fonctionnement du CTA** : l'URL `welcometobenin.com` répond, mais la page `/fr/espace-professionnel/inscription` n'a pas été lue et aucun compte n'a été créé.
 - **Les droits** des photos, de la vidéo hero et des fiches (MojoCars, Wonder Tours) affichées.

@@ -13,7 +13,7 @@ import { s } from '../config/timeline';
 
 // Photos des 8 catégories de l'annuaire (ordre = COPY.s4.categories)
 const CAT_PHOTOS = [PHOTO.pool, PHOTO.cars, PHOTO.ganvieStilt, PHOTO.portAerial, PHOTO.palace, PHOTO.streetFood, PHOTO.jazz, PHOTO.vodunActivities];
-// moment d'apparition de chaque tuile (T = s − 27,84), calé sur « Hébergement, transport, restauration, loisirs, bien-être… »
+// moment d'apparition de chaque tuile (T = s − 27,64), calé sur « Hébergement, transport, restauration, loisirs, bien-être… »
 const CAT_AT = [5.4, 6.3, 8.3, 9.4, 9.7, 7.2, 10.0, 9.1];
 
 const Background: React.FC = () => (
@@ -23,7 +23,7 @@ const Background: React.FC = () => (
 const HeaderLogo: React.FC<{ at: number; until: number }> = ({ at, until }) => {
   const frame = useCurrentFrame();
   const { u, isV } = useU();
-  const p = prog(frame, at, 18) * (1 - prog(frame, until - 8, 8));
+  const p = isV ? 0 : prog(frame, at, 18) * (1 - prog(frame, until - 8, 8));
   const w = 300 * u;
   return (
     <Img src={staticFile(LOGO)} style={{ position: 'absolute', width: w, top: (isV ? 84 : 56) * u, left: isV ? (1080 - w) / 2 : 140 * u, opacity: p, transform: `translateY(${(1 - p) * -16 * u}px)`, filter: 'drop-shadow(0 0 14px rgba(196,154,69,.4))' }} />
@@ -66,12 +66,12 @@ const CategoryWall: React.FC<{ at: number; until: number }> = ({ at, until }) =>
   );
 };
 
-/** SCÈNE 4 — DÉCOUVRIR WELCOME TO BENIN (27,84 → 52,4 s). Temps locaux T = secondes − 27,84. */
+/** SCÈNE 4 — DÉCOUVRIR WELCOME TO BENIN (27,64 → 52,4 s). Temps locaux T = secondes − 27,64. */
 export const Scene4: React.FC = () => {
   const { u, isV } = useU();
-  const phoneW = isV ? 540 : 420;
-  const phonePos: React.CSSProperties = isV ? { left: (1080 * u - (phoneW + 28) * u) / 2, top: 560 * u } : { left: 1170 * u, top: 62 * u };
-  const tTop: React.CSSProperties = isV ? { top: 190 * u, left: 80 * u, right: 80 * u } : { top: '30%', left: 140 * u, width: 820 * u, textAlign: 'left' };
+  const phoneW = isV ? 500 : 420;
+  const phonePos: React.CSSProperties = isV ? { left: (1080 * u - (phoneW + 28) * u) / 2, top: 130 * u } : { left: 1170 * u, top: 62 * u };
+  const tTop: React.CSSProperties = isV ? { top: 1370 * u, left: 80 * u, right: 80 * u } : { top: '30%', left: 140 * u, width: 820 * u, textAlign: 'left' };
   const al = isV ? 'center' : 'left';
   const chipRow: React.CSSProperties = isV ? { top: 430 * u, left: 0, right: 0, justifyContent: 'center' } : { top: '60%', left: 140 * u };
 
@@ -90,37 +90,37 @@ export const Scene4: React.FC = () => {
       <HeaderLogo at={s(17.0)} until={s(25.1)} />
 
       {/* B · le magazine-pays et l'annuaire marchand */}
-      <Title text={COPY.s4.magazine} at={s(2.6)} until={s(5.35)} size={isV ? 70 : 72} weight={600} style={isV ? { ...tTop, top: 250 * u } : tTop} align={al} />
+      <Title text={COPY.s4.magazine} at={s(2.6)} until={s(5.35)} size={isV ? 70 : 72} weight={600} style={tTop} align={al} />
       <Phone width={phoneW} at={s(2.5)} until={s(5.6)} style={phonePos}
         screens={[{ src: SCREEN.home0, at: s(2.5) }, { src: SCREEN.home3, at: s(4.0) }]} />
 
       {/* C · les huit catégories */}
       <CategoryWall at={s(5.2)} until={s(12.2)} />
       <Title text={COPY.s4.place} at={s(10.0)} until={s(12.0)} size={isV ? 110 : 112} italic weight={400}
-        style={{ top: isV ? '44%' : '40%', left: 60 * u, right: 60 * u, textShadow: '0 4px 60px rgba(0,0,0,.9)' }} />
+        style={{ top: isV ? '72%' : '40%', left: 60 * u, right: 60 * u, textShadow: '0 4px 60px rgba(0,0,0,.9)' }} />
 
       {/* D · gratuit, offre de lancement, badge vérifié */}
-      <Title text={COPY.s4.free} at={s(12.2)} until={s(17.4)} size={isV ? 70 : 66} weight={600} style={isV ? { ...tTop, top: 240 * u } : tTop} align={al} />
+      <Title text={COPY.s4.free} at={s(12.2)} until={s(17.4)} size={isV ? 70 : 66} weight={600} style={tTop} align={al} />
       <Phone width={phoneW} at={s(12.1)} until={s(17.6)} style={phonePos}
         screens={[{ src: SCREEN.tarifs0, at: s(12.1) }, { src: SCREEN.tarifs1, at: s(13.9) }, { src: SCREEN.tarifs2, at: s(15.6) }]} />
-      <div style={{ position: 'absolute', display: 'flex', ...(isV ? { top: 430 * u, left: 0, right: 0, justifyContent: 'center' } : { top: '64%', left: 140 * u }) }}>
+      <div style={{ position: 'absolute', display: 'flex', ...(isV ? { top: 1565 * u, left: 0, right: 0, justifyContent: 'center' } : { top: '64%', left: 140 * u }) }}>
         <Chip text={COPY.s4.launch} at={s(13.0)} until={s(17.3)} gold size={26} />
       </div>
       <Callout text="Badge « Vérifié »" sub="Attribué après contrôle par l’équipe" at={s(13.5)} until={s(17.4)}
-        style={isV ? { left: 90 * u, bottom: 150 * u } : { left: 140 * u, bottom: 150 * u }} />
+        style={isV ? { left: 90 * u, bottom: 90 * u } : { left: 140 * u, bottom: 150 * u }} />
 
       {/* E · visibilité et contact direct */}
-      <div style={{ position: 'absolute', display: 'flex', gap: 18 * u, ...(isV ? { top: 255 * u, left: 0, right: 0, justifyContent: 'center' } : { top: '34%', left: 140 * u }) }}>
+      <div style={{ position: 'absolute', display: 'flex', gap: 18 * u, ...(isV ? { top: 1340 * u, left: 0, right: 0, justifyContent: 'center' } : { top: '34%', left: 140 * u }) }}>
         {COPY.s4.audiences.map((a, i) => (
           <Chip key={a} text={a} at={s(17.5 + i * 0.95)} until={s(24.9)} size={isV ? 34 : 36} />
         ))}
       </div>
       <Title text="Faites découvrir votre savoir-faire." at={s(20.5)} until={s(24.9)} size={isV ? 70 : 68} italic weight={400}
-        style={isV ? { top: 380 * u, left: 80 * u, right: 80 * u } : { ...tTop, top: '46%' }} align={al} />
+        style={isV ? { top: 1440 * u, left: 80 * u, right: 80 * u } : { ...tTop, top: '46%' }} align={al} />
       <Phone width={phoneW} at={s(17.0)} until={s(25.1)} style={phonePos} tilt={4}
         screens={[{ src: SCREEN.home6, at: s(17.0) }, { src: SCREEN.fiche1, at: s(19.0), y: 0 }, { src: SCREEN.fiche0, at: s(21.6) }]} />
       <Callout text={COPY.s4.direct} sub="WhatsApp · appel direct à l’établissement" at={s(20.0)} until={s(25.0)} icon="☎"
-        style={isV ? { left: 70 * u, bottom: 120 * u } : { left: 140 * u, bottom: 150 * u }} />
+        style={isV ? { left: 70 * u, bottom: 90 * u } : { left: 140 * u, bottom: 150 * u }} />
     </AbsoluteFill>
   );
 };

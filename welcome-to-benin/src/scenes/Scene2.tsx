@@ -10,7 +10,7 @@ import { s } from '../config/timeline';
 /** SCÈNE 2 — CEUX QUI FONT VIVRE LE PAYS (10,4 → 20,4 s). Temps locaux = secondes − 10,4. */
 export const Scene2: React.FC = () => {
   const { u, isV } = useU();
-  const tagPos = isV ? { left: 90 * u, top: 200 * u } : { left: 140 * u, top: 110 * u };
+  const tagPos = isV ? { left: 90 * u, bottom: 470 * u } : { left: 140 * u, top: 110 * u };
   const tbox: React.CSSProperties = isV
     ? { bottom: 260 * u, left: 80 * u, right: 80 * u }
     : { bottom: 150 * u, left: 140 * u, right: 'auto', width: 1300 * u, textAlign: 'left' };

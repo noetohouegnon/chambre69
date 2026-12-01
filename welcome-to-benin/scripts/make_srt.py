@@ -21,7 +21,7 @@ if cur: segs.append(cur)
 out = []
 starts = [sg[0]['start'] + OFFSET for sg in segs]
 for i, sg in enumerate(segs, 1):
-    txt = ' '.join(x['text'] for x in sg).replace('Welcome to benin', 'Welcome to benin')
+    txt = ' '.join(x['text'] for x in sg).replace('Welcome to Bénine', 'Welcome to benin')
     lines = textwrap.wrap(txt, 38)
     start = sg[0]['start'] + OFFSET
     end = sg[-1]['end'] + OFFSET + 0.25
