@@ -9,7 +9,7 @@
 | Images du Bénin | Photos et vidéo hero du site officiel (Ganvié, Grand-Popo, Bouche du Roy, Ouidah, Cotonou, Abomey, Atacora) |
 | Freepik / Pexels / Pixabay | **Non utilisés** : accès impossible depuis l'environnement (403 / hôtes bloqués) |
 | Musique | **Originale, synthétisée par code** (aucun générateur musical disponible) |
-| Voix | ElevenLabs, voix « Nafi ». Prononciation demandée : « Welcome to **Bénine** » (texte envoyé au moteur de voix ; l'écran garde l'orthographe « Welcome to benin »). 2 prises au total (972 + 974 crédits) ; la 2e, plus lente de 1,2 s, est accélérée de 1,9 % pour garder le calage. Ancienne prise conservée dans `public/assets/voiceover/voiceover-nafi-v1.mp3` |
+| Voix | ElevenLabs, voix « Nafi ». Règle de prononciation : partout où le nom de marque apparaît (« Welcome to benin », y compris dans l'adresse dite à voix haute), on dit « Welcome to **Bénine** » ; le pays reste « Bénin ». L'écran garde l'orthographe « Welcome to benin » / `welcometobenin.com`. Montage vocal : prise n° 2 (nom de marque en « Bénine ») + phrase de l'adresse régénérée à part et insérée à la frontière entre deux phrases (fondu de 15 ms), puis accélération de 2 % pour garder le calage. Crédits consommés : 972 + 974 + 987 (prise écartée : « Bénine » mis aussi sur le pays) + 68. Anciennes prises conservées dans `public/assets/voiceover/` |
 | Textes à l'écran (9:16) | Descendus dans la moitié basse. Les bulles « Badge Vérifié » et « Contact direct » sont placées sous le téléphone et ne recouvrent plus aucun texte des captures |
 
 ## Mesures effectuées sur les fichiers finaux

@@ -298,13 +298,13 @@ def chime(t0, midi=86, vel=0.3):
 # transitions de scène
 for tt in (10.4, 20.4, 52.4):
     whoosh(tt)
-# montée vers le logo, impact + scintillement à 27.64 s
-add(sfx, noise_sweep(2.2, 200, 7000, vel=0.45, rise=True), 27.64 - 2.2, 1.0, 0)
-add(sfx, taiko(0.95), 27.64, 1.0, 0)
+# montée vers le logo, impact + scintillement à 27.5 s
+add(sfx, noise_sweep(2.2, 200, 7000, vel=0.45, rise=True), 27.5 - 2.2, 1.0, 0)
+add(sfx, taiko(0.95), 27.5, 1.0, 0)
 for i, m in enumerate([93, 98, 101, 105]):
-    chime(27.7 + i * 0.12, m, 0.12)
+    chime(27.56 + i * 0.12, m, 0.12)
 # bascule texte-écran (légers « tics »)
-for tt in (33.0, 34.0, 34.8, 35.7, 36.6, 45.1, 46.0, 47.1):
+for tt in (32.9, 33.9, 34.7, 35.6, 36.5, 45.0, 45.9, 47.0):
     add(sfx, djembe_slap(0.18), tt, 1.0, 0.3)
 # carton d'appel à l'action + signature
 add(sfx, taiko(0.8), 55.2, 1.0, 0)

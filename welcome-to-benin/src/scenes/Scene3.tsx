@@ -16,7 +16,7 @@ const Magnifier: React.FC<{ size: number }> = ({ size }) => (
   </svg>
 );
 
-/** SCÈNE 3 — LE BESOIN DE VISIBILITÉ (20,4 → 27,64 s). Recherche générique d'un voyageur ; temps locaux = secondes − 20,4. */
+/** SCÈNE 3 — LE BESOIN DE VISIBILITÉ (20,4 → 27,5 s). Recherche générique d'un voyageur ; temps locaux = secondes − 20,4. */
 export const Scene3: React.FC = () => {
   const frame = useCurrentFrame();
   const { u, isV } = useU();

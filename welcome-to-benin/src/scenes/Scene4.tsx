@@ -13,7 +13,7 @@ import { s } from '../config/timeline';
 
 // Photos des 8 catégories de l'annuaire (ordre = COPY.s4.categories)
 const CAT_PHOTOS = [PHOTO.pool, PHOTO.cars, PHOTO.ganvieStilt, PHOTO.portAerial, PHOTO.palace, PHOTO.streetFood, PHOTO.jazz, PHOTO.vodunActivities];
-// moment d'apparition de chaque tuile (T = s − 27,64), calé sur « Hébergement, transport, restauration, loisirs, bien-être… »
+// moment d'apparition de chaque tuile (T = s − 27,5), calé sur « Hébergement, transport, restauration, loisirs, bien-être… »
 const CAT_AT = [5.4, 6.3, 8.3, 9.4, 9.7, 7.2, 10.0, 9.1];
 
 const Background: React.FC = () => (
@@ -66,7 +66,7 @@ const CategoryWall: React.FC<{ at: number; until: number }> = ({ at, until }) =>
   );
 };
 
-/** SCÈNE 4 — DÉCOUVRIR WELCOME TO BENIN (27,64 → 52,4 s). Temps locaux T = secondes − 27,64. */
+/** SCÈNE 4 — DÉCOUVRIR WELCOME TO BENIN (27,5 → 52,4 s). Temps locaux T = secondes − 27,5. */
 export const Scene4: React.FC = () => {
   const { u, isV } = useU();
   const phoneW = isV ? 500 : 420;
