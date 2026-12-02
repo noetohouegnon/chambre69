@@ -3,7 +3,7 @@ import { AbsoluteFill, Sequence } from 'remotion';
 import { Shot } from '../components/Shot';
 import { Scrim, useU } from '../components/Cinema';
 import { SyncTitle } from '../components/Text';
-import { PHOTO } from '../config/assets';
+import { CLIP, PHOTO } from '../config/assets';
 import { OVERLAP, SCENES, cue, local, s } from '../config/timeline';
 
 /** SCÈNE 2 — « Un hôtel qui accueille. Un restaurant… Un guide… Un chauffeur… » : une image + une phrase affichée par phrase dite. */
@@ -23,10 +23,10 @@ export const Scene2: React.FC = () => {
   const al = isV ? 'center' : 'left';
   const dur = (i: number) => s(t1[i]) - s(t0[i]);
   const shots = [
-    <Shot key="a" {...PHOTO.pool} dur={dur(0)} zoom={[1.03, 1.12]} panX={[-2, 2]} focus="50% 55%" />,
-    <Shot key="b" {...PHOTO.streetFood} dur={dur(1)} zoom={[1.03, 1.12]} panY={[2, -2]} focus="50% 40%" />,
+    <Shot key="a" src={isV ? CLIP.hotel.v : CLIP.hotel.h} kind="video" dur={dur(0)} zoom={[1.0, 1.07]} />,
+    <Shot key="b" src={isV ? CLIP.chef.v : CLIP.chef.h} kind="video" dur={dur(1)} zoom={[1.0, 1.07]} />,
     <Shot key="c" {...PHOTO.palace} mode="band" dur={dur(2)} zoom={[1.0, 1.1]} panX={[2, -2]} focus="50% 55%" />,
-    <Shot key="d" {...PHOTO.cars} dur={dur(3)} zoom={[1.03, 1.12]} panY={[-2, 2]} focus="50% 28%" />,
+    <Shot key="d" src={isV ? CLIP.chauffeur.v : CLIP.chauffeur.h} kind="video" dur={dur(3)} zoom={[1.0, 1.07]} />,
   ];
   return (
     <AbsoluteFill style={{ background: '#000' }}>

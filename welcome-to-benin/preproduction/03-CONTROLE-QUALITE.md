@@ -38,6 +38,12 @@
 
 Contrôles : 61,53 s, 30 fps, yuv420p BT.709, AAC 48 kHz, −16,0 LUFS, crête −1,5 dBFS, voix à 1,04 s (corrélation).
 
+## Révision 5 (2 décembre 2026) — vidéos HD Freepik
+- Connecteur Magnific (Freepik) branché : recherche et téléchargement de vidéos **« free »** (non premium, sans IA), 7 clips 4K retenus sur 26 candidats, recadrés en 1080×1920 et 1920×1080 (netteté préservée : recadrage depuis le 4K).
+- Intégrés : réceptionniste (« Un hôtel qui accueille »), cuisinier (« Un restaurant… »), mains du chauffeur (« Un chauffeur… »), voyageuse au téléphone (fond de « Et si votre établissement… »), deux portraits de professionnelles pour le montage « mérite d'être découvert ».
+- **Licence à vérifier** : les ressources Freepik « free » imposent en général la mention de Freepik / de l'auteur (dans la description de la publication). Détail dans `public/assets/INVENTAIRE.md`.
+- Ces clips illustrent des métiers de façon générique : ils ne sont pas présentés comme situés au Bénin ni comme des partenaires. Les lieux du Bénin restent les photos du site officiel.
+
 ## Ce que je n'ai PAS pu vérifier
 - **L'écoute.** Je ne peux pas entendre l'audio, donc la prononciation « Bénine » n'est pas vérifiée à l'oreille (la transcription automatique rend bien « Bénine »). La musique et l'équilibre voix/musique (≈ 11 dB d'écart calculé) sont mesurés, pas écoutés. À écouter avant diffusion.
 - **La lecture sur de vrais smartphones** et les réglages propres à Instagram / TikTok / Facebook.

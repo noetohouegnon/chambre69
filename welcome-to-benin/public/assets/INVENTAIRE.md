@@ -14,6 +14,21 @@
 | `benin-authentic/` | Prévu pour des images tournées / fournies par le client | — | — |
 | `freepik/`, `pexels/` | Vides (accès impossible) | — | — |
 
+## Vidéos Freepik (ajout du 2 décembre 2026, via le connecteur Magnific)
+Toutes sont des vidéos **« free »** (non premium, non générées par IA), téléchargées en 4K (3840×2160) depuis Freepik, puis découpées (≈ 5 s) et recadrées : `public/assets/freepik/<nom>-v.mp4` (1080×1920) et `-h.mp4` (1920×1080). Les fichiers 4K d'origine ne sont pas dans le dépôt.
+
+| Fichier | Titre Freepik | Identifiant Freepik | Usage dans le film |
+|---|---|---|---|
+| `hotel-receptionist` | Receptionist helping a guest check in | 2823183 | « Un hôtel qui accueille » |
+| `chef-kitchen` | Cook working in the kitchen | 2933317 | « Un restaurant qui fait découvrir ses saveurs » |
+| `chauffeur-hands` | Man holding steering wheel | 2763414 | « Un chauffeur qui facilite le voyage » |
+| `traveler-phone` | African american using her smartphone in street | 1943100 | Fond de « Et si votre établissement… » |
+| `manager-restaurant` | African American female restaurant manager in the kitchen, looking at camera, smiling | 1923827 | Montage « mérite d'être découvert » |
+| `owner-cafe` | Young african american female barista posing for the camera… | 475371 | Montage « mérite d'être découvert » |
+| `owner-portrait` | Portrait of young woman working in a warehouse strore room 4k | 1899026 | Réservé (non utilisé dans le montage final) |
+
+**Licence : à vérifier avant diffusion.** Les ressources Freepik « free » imposent en général de **citer Freepik / l'auteur** (par exemple dans la description de la publication : « Vidéos : Freepik »). Sans mention, un abonnement Freepik Premium est nécessaire. Les lieux et personnes de ces clips ne sont **pas** présentés comme situés au Bénin ni comme des partenaires.
+
 ## Audio
 | Fichier | Origine | Licence |
 |---|---|---|

@@ -4,7 +4,7 @@ import { Shot } from '../components/Shot';
 import { Scrim, useU } from '../components/Cinema';
 import { SyncTitle } from '../components/Text';
 import { GoldDust } from '../components/Brand';
-import { PHOTO } from '../config/assets';
+import { CLIP } from '../config/assets';
 import { COLORS, FONTS } from '../config/brand';
 import { easeInOut, easeOut, prog } from '../animations/motion';
 import { OVERLAP, SCENES, local, s, word } from '../config/timeline';
@@ -58,10 +58,10 @@ export const Scene3: React.FC = () => {
 
   return (
     <AbsoluteFill style={{ background: COLORS.noir }}>
-      <AbsoluteFill style={{ filter: 'blur(12px) brightness(0.55)', transform: 'scale(1.12)' }}>
-        <Shot {...PHOTO.corniche} dur={s(end - start)} zoom={[1.05, 1.14]} panX={[-3, 3]} fadeIn={1} fadeOut={1} />
+      <AbsoluteFill style={{ filter: 'blur(7px) brightness(0.5)', transform: 'scale(1.06)' }}>
+        <Shot src={isV ? CLIP.traveler.v : CLIP.traveler.h} kind="video" dur={s(end - start)} zoom={[1.0, 1.06]} fadeIn={1} fadeOut={1} />
       </AbsoluteFill>
-      <Scrim from="full" strength={0.45} />
+      <Scrim from="full" strength={0.4} />
       <GoldDust count={20} opacity={0.5} />
 
       <div style={{ position: 'absolute', left: ui.left, top: ui.top, width: ui.w, height: barH, borderRadius: barH / 2, display: 'flex', alignItems: 'center', gap: 24 * u, padding: `0 ${40 * u}px`,

@@ -30,6 +30,13 @@ export const PHOTO = {
   mural: { src: ph('cotonou-street-art-mural.jpg'), orient: 'l' as const, place: 'COTONOU', w: 1440, h: 963 },
 } as const;
 
+// Vidéos Freepik (licence « free », 4K d'origine, recadrées en 1080×1920 et 1920×1080 : voir public/assets/INVENTAIRE.md)
+const fp = (n: string) => ({ v: `assets/freepik/${n}-v.mp4`, h: `assets/freepik/${n}-h.mp4` });
+export const CLIP = {
+  hotel: fp('hotel-receptionist'), chef: fp('chef-kitchen'), chauffeur: fp('chauffeur-hands'), manager: fp('manager-restaurant'),
+  cafe: fp('owner-cafe'), portrait: fp('owner-portrait'), traveler: fp('traveler-phone'),
+} as const;
+
 export const VIDEO = {
   heroLandscape: 'assets/website/video/hero-landscape.mp4', // 1920×1080, 32 s
   heroPortrait: 'assets/website/video/hero-portrait.mp4',   // 720×1280, 32 s

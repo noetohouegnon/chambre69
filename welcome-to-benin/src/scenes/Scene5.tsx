@@ -4,12 +4,11 @@ import { Scrim, useU } from '../components/Cinema';
 import { SyncTitle, Title } from '../components/Text';
 import { GoldDust, LogoReveal } from '../components/Brand';
 import { Shot } from '../components/Shot';
-import { PHOTO } from '../config/assets';
+import { CLIP, PHOTO } from '../config/assets';
 import { BRAND, COLORS, FONTS } from '../config/brand';
 import { easeOut, prog } from '../animations/motion';
 import { SCENES, TOTAL_SECONDS, cue, local, s, word } from '../config/timeline';
 
-const MONTAGE = [PHOTO.vodunDancers, PHOTO.gaaniDancers, PHOTO.somba, PHOTO.corniche, PHOTO.pottery];
 
 const UrlPill: React.FC<{ at: number; until: number; size: number; style?: React.CSSProperties }> = ({ at, until, size, style }) => {
   const frame = useCurrentFrame();
@@ -39,7 +38,14 @@ export const Scene5: React.FC = () => {
   const fadeEnd = 1 - prog(frame, L(total - 0.7), s(0.7));
   const urlWord = word('welcometobenincom');
 
-  // a · « Votre établissement mérite d'être découvert. » : montage de 5 plans
+  // a · « Votre établissement mérite d'être découvert. » : portraits de professionnelles + culture du Bénin
+  const MONTAGE = [
+    { src: isV ? CLIP.manager.v : CLIP.manager.h, kind: 'video' as const },
+    { src: isV ? CLIP.cafe.v : CLIP.cafe.h, kind: 'video' as const },
+    { src: isV ? CLIP.portrait.v : CLIP.portrait.h, kind: 'video' as const },
+    { ...PHOTO.vodunDancers, kind: 'image' as const },
+    { ...PHOTO.gaaniDancers, kind: 'image' as const },
+  ];
   const montageEnd = cU.start + 0.05;
   const per = (s(montageEnd) - s(start)) / MONTAGE.length;
   // end card : texte
@@ -50,7 +56,7 @@ export const Scene5: React.FC = () => {
       <Sequence from={0} durationInFrames={s(montageEnd) - s(start)}>
         {MONTAGE.map((p, i) => (
           <Sequence key={i} from={Math.round(i * per)} durationInFrames={Math.round(per + 5)}>
-            <Shot {...p} mode={p.orient === 'l' ? 'band' : 'cover'} dur={Math.round(per + 5)} zoom={[1.04, 1.16]} panX={[i % 2 ? 3 : -3, i % 2 ? -3 : 3]} fadeIn={5} fadeOut={5} />
+            <Shot {...p} mode="cover" dur={Math.round(per + 5)} zoom={p.kind === 'video' ? [1.0, 1.06] : [1.04, 1.14]} fadeIn={5} fadeOut={5} />
           </Sequence>
         ))}
         <Scrim from="full" strength={0.2} />
