@@ -3,6 +3,7 @@ import { useCurrentFrame } from 'remotion';
 import { COLORS, FONTS } from '../config/brand';
 import { easeOut, prog } from '../animations/motion';
 import { useU } from './Cinema';
+import { s, spoken } from '../config/timeline';
 
 type TitleProps = {
   text: string;
@@ -101,6 +102,75 @@ export const Chip: React.FC<{ text: string; at: number; until?: number; style?: 
       }}
     >
       {text}
+    </div>
+  );
+};
+
+type SyncProps = {
+  /** phrase dite (cues.json) */
+  id: string;
+  /** texte affiché (par défaut : le texte dit) */
+  text: string;
+  /** mots affichés → plage des mots PRONONCÉS [début, fin[ (par défaut : toute la phrase) */
+  range?: [number, number];
+  /** début de la scène (s du film) : les images sont locales à la scène */
+  sceneStart: number;
+  /** instant de disparition (s du film) */
+  until: number;
+  size?: number;
+  weight?: 400 | 600 | 700;
+  italic?: boolean;
+  caps?: boolean;
+  spacing?: number;
+  color?: string;
+  align?: 'left' | 'center';
+  style?: React.CSSProperties;
+  font?: 'serif' | 'sans';
+  /** apparition anticipée (images) pour que le mot soit déjà lisible quand il est prononcé */
+  lead?: number;
+};
+
+/**
+ * Titre calé sur la voix : chaque mot apparaît à l'instant où il est prononcé.
+ * Garantit que ce qui est dit correspond à ce qui est affiché.
+ */
+export const SyncTitle: React.FC<SyncProps> = ({
+  id, text, range, sceneStart, until, size = 84, weight = 600, italic = false, caps = false, spacing = 0, color = COLORS.creme,
+  align = 'center', style, font = 'serif', lead = 4,
+}) => {
+  const frame = useCurrentFrame();
+  const { u } = useU();
+  const sp = spoken(id);
+  const toks = text.split(' ');
+  const [a, b] = range ?? [0, sp.length];
+  const slice = sp.slice(a, b);
+  const times = toks.map((_, i) => {
+    if (slice.length === toks.length) return slice[i].s;
+    const f = toks.length === 1 ? 0 : i / (toks.length - 1);
+    const first = slice[0]?.s ?? 0; const last = slice[slice.length - 1]?.s ?? first;
+    return first + (last - first) * f;
+  });
+  const base = s(sceneStart);
+  const first = s(times[0]) - base - lead;
+  const out = 1 - prog(frame, s(until) - base - 9, 9);
+  if (frame < first - 1 || frame > s(until) - base + 1) return null;
+  return (
+    <div
+      style={{
+        position: 'absolute', left: 0, right: 0, textAlign: align, color, opacity: out,
+        fontFamily: font === 'serif' ? FONTS.serif : FONTS.sans, fontWeight: weight, fontStyle: italic ? 'italic' : 'normal',
+        fontSize: size * u, lineHeight: 1.14, letterSpacing: `${spacing}em`, textTransform: caps ? 'uppercase' : 'none',
+        textShadow: '0 2px 36px rgba(0,0,0,.65), 0 0 2px rgba(0,0,0,.4)', ...style,
+      }}
+    >
+      {toks.map((w, i) => {
+        const p = prog(frame, s(times[i]) - base - lead, 12);
+        return (
+          <span key={i} style={{ display: 'inline-block', marginRight: '0.26em', opacity: p, transform: `translateY(${(1 - p) * 18 * u}px)`, filter: `blur(${(1 - p) * 6}px)` }}>
+            {w}
+          </span>
+        );
+      })}
     </div>
   );
 };

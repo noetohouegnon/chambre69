@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Sous-titres SRT depuis les timings mot à mot de la voix off (décalage = VOICE_OFFSET du film)."""
 import json, textwrap
-OFFSET = 2.0
+OFFSET = json.load(open('src/config/cues.json'))['lead']
 words = json.load(open('public/assets/voiceover/words.json'))['words']
 words = [w for w in words if w.get('type') == 'word']
 

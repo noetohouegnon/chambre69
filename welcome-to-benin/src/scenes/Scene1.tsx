@@ -2,43 +2,47 @@ import React from 'react';
 import { AbsoluteFill, Sequence } from 'remotion';
 import { Shot } from '../components/Shot';
 import { Scrim, useU } from '../components/Cinema';
-import { Tag, Title } from '../components/Text';
+import { SyncTitle, Tag } from '../components/Text';
 import { GoldDust } from '../components/Brand';
-import { PHOTO, VIDEO } from '../config/assets';
-import { COPY } from '../config/copy';
-import { s } from '../config/timeline';
+import { PHOTO } from '../config/assets';
+import { OVERLAP, SCENES, cue, local, s, word } from '../config/timeline';
 
-/** SCÈNE 1 — LE BÉNIN, UN MONDE DE SPLENDEURS (0 → 10,4 s). Objectif : stopper le défilement. */
+/**
+ * SCÈNE 1 — « Le Bénin… Une terre de richesses, de rencontres et d'opportunités. »
+ * Chaque ligne affichée apparaît au moment exact où elle est dite.
+ */
 export const Scene1: React.FC = () => {
   const { u, isV } = useU();
-  const tagPos = isV ? { left: 90 * u, bottom: 190 * u } : { left: 140 * u, bottom: 130 * u };
+  const start = SCENES[0].start;
+  const L = local(start);
+  const end = SCENES[0].end + OVERLAP;
+  const sb = cue('s_benin');
+  const tagPos = isV ? { left: 90 * u, bottom: 230 * u } : { left: 140 * u, bottom: 130 * u };
+  const ty = isV ? { top: '67%' } : { top: '40%' };
   return (
     <AbsoluteFill style={{ background: '#000' }}>
-      <Sequence from={0} durationInFrames={s(4.3)}>
-        <Shot {...PHOTO.ganvieStilt} dur={s(4.3)} zoom={[1.02, 1.2]} panY={[2, -2]} focus="50% 60%" fadeIn={10} fadeOut={14} />
+      <Sequence from={0} durationInFrames={s(2.9)}>
+        <Shot {...PHOTO.ganvieStilt} dur={s(2.9)} zoom={[1.02, 1.14]} panY={[1.5, -1.5]} focus="50% 60%" fadeIn={8} fadeOut={14} />
       </Sequence>
-      <Sequence from={s(3.7)} durationInFrames={s(3.4)}>
-        <Shot src={isV ? VIDEO.heroPortrait : VIDEO.heroLandscape} kind="video" dur={s(3.4)} orient="l" videoFrom={8.0} zoom={[1.05, 1.12]} fadeIn={14} fadeOut={14} />
+      <Sequence from={L(2.7)} durationInFrames={s(2.5)}>
+        <Shot {...PHOTO.bouche} mode="band" dur={s(2.5)} zoom={[1.0, 1.08]} focusPan={[30, 70]} fadeIn={14} fadeOut={14} />
       </Sequence>
-      <Sequence from={s(6.7)} durationInFrames={s(2.3)}>
-        <Shot {...PHOTO.bouche} dur={s(2.3)} zoom={[1.04, 1.14]} focusPan={[18, 70]} focus="50% 50%" fadeIn={14} fadeOut={14} />
-      </Sequence>
-      <Sequence from={s(8.6)} durationInFrames={s(2.3)}>
-        <Shot {...PHOTO.grandPopoSunset} dur={s(2.3)} zoom={[1.03, 1.14]} panY={[-2, 2]} focus="50% 55%" fadeIn={14} fadeOut={14} />
+      <Sequence from={L(4.9)} durationInFrames={s(end) - L(4.9)}>
+        <Shot {...PHOTO.grandPopoSunset} dur={s(end) - L(4.9)} zoom={[1.0, 1.08]} panY={[-1.5, 1.5]} focus="50% 55%" fadeIn={14} fadeOut={14} />
       </Sequence>
 
-      <Scrim from="full" strength={0.18} />
-      <Scrim from="bottom" strength={0.55} />
-      <GoldDust count={26} opacity={0.65} />
+      <Scrim from="full" strength={0.16} />
+      <Scrim from="bottom" strength={0.6} />
+      <GoldDust count={22} opacity={0.6} />
 
-      <Title text={COPY.s1.a} at={s(2.3)} until={s(5.3)} size={isV ? 138 : 150} weight={600} spacing={0.14} caps
-        style={{ top: isV ? '56%' : '38%', paddingLeft: '0.14em' }} stagger={5} />
-      <Title text={COPY.s1.b} at={s(5.5)} until={s(10.1)} size={isV ? 84 : 104} weight={400} italic
-        style={{ top: isV ? '56%' : '38%' }} stagger={4} />
+      <SyncTitle id="s_benin" text="LE BÉNIN…" range={[0, 2]} sceneStart={start} until={word('une')} size={isV ? 138 : 150} weight={600} spacing={0.14} style={{ ...ty, paddingLeft: '0.14em' }} />
+      <SyncTitle id="s_benin" text="Une terre de richesses," range={[2, 6]} sceneStart={start} until={word('de', 1)} size={isV ? 86 : 100} weight={400} italic style={ty} />
+      <SyncTitle id="s_benin" text="de rencontres" range={[6, 8]} sceneStart={start} until={word('et')} size={isV ? 86 : 100} weight={400} italic style={ty} />
+      <SyncTitle id="s_benin" text="et d’opportunités." range={[8, 10]} sceneStart={start} until={sb.end + 0.45} size={isV ? 86 : 100} weight={400} italic style={ty} />
 
-      <Tag text="GANVIÉ" at={s(0.9)} until={s(3.7)} style={tagPos} />
-      <Tag text="BOUCHE DU ROY" at={s(6.9)} until={s(8.8)} style={tagPos} />
-      <Tag text="GRAND-POPO" at={s(8.8)} until={s(10.4)} style={tagPos} />
+      <Tag text="GANVIÉ" at={L(1.2)} until={L(2.9)} style={tagPos} />
+      <Tag text="BOUCHE DU ROY" at={L(3.1)} until={L(4.9)} style={tagPos} />
+      <Tag text="GRAND-POPO" at={L(5.1)} until={s(end)} style={tagPos} />
     </AbsoluteFill>
   );
 };

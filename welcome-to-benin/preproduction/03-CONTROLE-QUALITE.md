@@ -26,6 +26,18 @@
 | Orthographe « Welcome to benin » | conforme (à l'écran et dans le SRT) | conforme |
 | Prévisualisation navigateur | testée (lecture, pause, début, progression, scènes, format) | — |
 
+## Révision 4 (2 décembre 2026) — retours du client
+| Retour | Traitement |
+|---|---|
+| Début avec la vidéo des arbres | Retirée. Ouverture : Ganvié (photo), puis aérien de la Bouche du Roy en bande nette, puis coucher de soleil de Grand-Popo |
+| La capture « Transport » est gênée | Nouvelle capture propre de la page Transport (fiche MojoCars entière, badges visibles). Plus aucune bulle ni texte par-dessus les écrans de téléphone |
+| Dernière page trop chargée | Écran final réduit à : logo, **une seule ligne de texte à la fois**, adresse. Suppression de « WELCOME TO BENIN », des filets et de la double signature |
+| Ce qui est dit = ce qui est affiché | Chaque texte à l'écran est calé mot à mot sur la voix (`SyncTitle`, repères dans `src/config/cues.json`). Les mentions non dites (« Contact direct sans commission », « Un monde de splendeurs » en ouverture, etc.) sont supprimées. Les 5 catégories affichées sont exactement celles prononcées |
+| Vidéo trop longue | **75 s → 61,5 s** : phrases « Derrière chaque voyage, il y a une expérience » et « Mais pour être découvert, encore faut-il être visible » retirées, pauses resserrées, voix accélérée de 5 %, écran final de 3 s |
+| Qualité HD, vidéos libres de droits (Freepik…) | **Non réalisé.** Pexels/Pixabay/Freepik ne sont pas accessibles sans clé API ; la clé Pexels a été refusée dans le formulaire. Wikimedia Commons : photos libres trouvées mais peu cinématographiques, non retenues. Les images larges sont montrées en bande nette (non agrandies) pour préserver la définition. Pour passer à de vraies vidéos HD : fournir une clé Pexels (gratuite) ou des clips |
+
+Contrôles : 61,53 s, 30 fps, yuv420p BT.709, AAC 48 kHz, −16,0 LUFS, crête −1,5 dBFS, voix à 1,04 s (corrélation).
+
 ## Ce que je n'ai PAS pu vérifier
 - **L'écoute.** Je ne peux pas entendre l'audio, donc la prononciation « Bénine » n'est pas vérifiée à l'oreille (la transcription automatique rend bien « Bénine »). La musique et l'équilibre voix/musique (≈ 11 dB d'écart calculé) sont mesurés, pas écoutés. À écouter avant diffusion.
 - **La lecture sur de vrais smartphones** et les réglages propres à Instagram / TikTok / Facebook.

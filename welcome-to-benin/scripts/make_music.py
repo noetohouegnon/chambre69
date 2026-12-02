@@ -9,7 +9,16 @@ from scipy.io import wavfile
 from scipy.signal import fftconvolve, butter, sosfilt
 
 SR = 44100
-DUR = 75.0
+import json as _json
+_cues = _json.load(open('src/config/cues.json'))
+LEAD = _cues['lead']
+DUR = float(_cues['total'])
+def cue_start(i): return next(c['start'] for c in _cues['cues'] if c['id'] == i) + LEAD
+def cue_end(i): return next(c['end'] for c in _cues['cues'] if c['id'] == i) + LEAD
+def word_t(txt, nth=0): return [w['s'] for w in _cues['words'] if w['t'] == txt][nth] + LEAD
+T_S2, T_S3, T_S4, T_S5 = cue_start('s_hotel'), cue_start('s_etsi'), cue_start('s_decouvrez'), cue_start('s_merite')
+T_URL, T_WEL, T_SLO, T_BIEN = cue_start('s_url'), cue_start('s_welcome'), cue_start('s_slogan'), cue_start('s_bienvenue')
+T_VOICE_END = LEAD + _cues['voiceLength']
 N = int(SR * DUR)
 BPM = 84.0
 BEAT = 60.0 / BPM
@@ -185,17 +194,17 @@ for b in range(nbars):
     pad_notes, arp_notes, bass_note = CH[name]
 
     # ----- intensité par section (temps du film)
-    if t0 < 5.7:
+    if t0 < T_S2 - 3.0:
         lvl = 0
-    elif t0 < 11.4:
+    elif t0 < T_S2:
         lvl = 1
-    elif t0 < 20.0:
+    elif t0 < T_S3:
         lvl = 2
-    elif t0 < 25.6:
+    elif t0 < T_S4:
         lvl = 1      # S3 : respiration
-    elif t0 < 51.4:
+    elif t0 < T_S5:
         lvl = 3      # S4 : dynamique
-    elif t0 < 62.5:
+    elif t0 < T_BIEN:
         lvl = 4      # S5 : montée
     else:
         lvl = 5      # résolution
@@ -247,7 +256,7 @@ for b in range(nbars):
             add(perc_bus, shaker(0.13 + 0.05 * (i % 2 == 0)), t0 + i * BEAT / 4, 1.0, -0.4)
         if lvl == 4 and (b % 2 == 0):
             add(perc_bus, taiko(0.55), t0, 1.0, 0)
-    elif lvl == 5 and t0 < 63.5:
+    elif lvl == 5 and t0 < T_BIEN + 1.0:
         add(perc_bus, taiko(0.9), t0, 1.0, 0)
 
     # Cordes staccato (S4)
@@ -258,7 +267,7 @@ for b in range(nbars):
 # Vent / air d'ouverture (nature)
 wind = lp(rng.standard_normal(N), 900, 2) * 0.05
 wind *= np.clip(np.sin(np.linspace(0, 6, N)) * 0.5 + 0.7, 0, 1)
-wenv = np.where(np.arange(N) / SR < 11, 1.0, np.clip(1 - (np.arange(N) / SR - 11) / 6, 0, 1))
+wenv = np.where(np.arange(N) / SR < T_S2, 1.0, np.clip(1 - (np.arange(N) / SR - T_S2) / 5, 0, 1))
 air_bus[:, 0] += wind * wenv
 air_bus[:, 1] += np.roll(wind, 3000) * wenv
 
@@ -269,7 +278,7 @@ mix = space + perc_bus * 0.8 + bass_bus * 0.9 + air_bus
 # Impact final : accord D majeur tenu, fondu de sortie
 t = np.arange(N) / SR
 mix *= np.clip(t / 1.6, 0, 1)[:, None] ** 1.5
-mix *= np.clip((DUR - t) / 3.2, 0, 1)[:, None] ** 1.2
+mix *= np.clip((DUR - t) / 2.6, 0, 1)[:, None] ** 1.2
 
 # Limiteur doux + normalisation (~ -17 LUFS pour un lit musical)
 mix = np.tanh(mix * 1.3) / np.tanh(1.3)
@@ -296,22 +305,22 @@ def chime(t0, midi=86, vel=0.3):
 
 
 # transitions de scène
-for tt in (10.4, 20.4, 52.4):
+for tt in (T_S2, T_S3, T_S5):
     whoosh(tt)
 # montée vers le logo, impact + scintillement à 27.5 s
-add(sfx, noise_sweep(2.2, 200, 7000, vel=0.45, rise=True), 27.5 - 2.2, 1.0, 0)
-add(sfx, taiko(0.95), 27.5, 1.0, 0)
+add(sfx, noise_sweep(2.0, 200, 7000, vel=0.45, rise=True), T_S4 - 2.0 + 0.2, 1.0, 0)
+add(sfx, taiko(0.95), T_S4 + 0.2, 1.0, 0)
 for i, m in enumerate([93, 98, 101, 105]):
-    chime(27.56 + i * 0.12, m, 0.12)
+    chime(T_S4 + 0.26 + i * 0.12, m, 0.12)
 # bascule texte-écran (légers « tics »)
-for tt in (32.9, 33.9, 34.7, 35.6, 36.5, 45.0, 45.9, 47.0):
+for tt in (word_t('hébergement'), word_t('transport'), word_t('restauration'), word_t('loisirs'), word_t('bien-être'), word_t('voyageurs'), word_t('diaspora'), word_t('investisseurs')):
     add(sfx, djembe_slap(0.18), tt, 1.0, 0.3)
 # carton d'appel à l'action + signature
-add(sfx, taiko(0.8), 55.2, 1.0, 0)
-whoosh(55.2, 0.9, 0.3)
-chime(59.4, 81, 0.28)
-chime(63.2, 86, 0.22)
-chime(64.0, 90, 0.16)
+add(sfx, taiko(0.8), T_URL, 1.0, 0)
+whoosh(T_URL, 0.9, 0.3)
+chime(T_WEL, 81, 0.28)
+chime(T_BIEN, 86, 0.22)
+chime(T_BIEN + 0.9, 90, 0.16)
 sfx = np.tanh(sfx * 1.2) / np.tanh(1.2)
 sfx = sfx / (np.abs(sfx).max() + 1e-9) * 0.8
 wavfile.write("public/assets/sound-effects/sfx.wav", SR, (sfx * 32767).astype(np.int16))

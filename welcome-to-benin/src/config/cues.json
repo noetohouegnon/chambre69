@@ -1,0 +1,687 @@
+{
+ "lead": 1.0,
+ "tail": 3.0,
+ "voiceLength": 57.516,
+ "total": 61.52,
+ "cues": [
+  {
+   "id": "s_benin",
+   "text": "Le Bénin… Une terre de richesses, de rencontres et d’opportunités.",
+   "start": 0.0,
+   "end": 5.029
+  },
+  {
+   "id": "s_hotel",
+   "text": "Un hôtel qui accueille.",
+   "start": 5.388,
+   "end": 6.988
+  },
+  {
+   "id": "s_resto",
+   "text": "Un restaurant qui fait découvrir ses saveurs.",
+   "start": 7.022,
+   "end": 9.765
+  },
+  {
+   "id": "s_guide",
+   "text": "Un guide qui transmet son histoire.",
+   "start": 9.813,
+   "end": 12.175
+  },
+  {
+   "id": "s_chauffeur",
+   "text": "Un chauffeur qui facilite le voyage.",
+   "start": 12.171,
+   "end": 14.8
+  },
+  {
+   "id": "s_etsi",
+   "text": "Et si votre établissement pouvait être plus facilement découvert ?",
+   "start": 14.961,
+   "end": 18.504
+  },
+  {
+   "id": "s_decouvrez",
+   "text": "Découvrez Welcome to Bénine.",
+   "start": 18.96,
+   "end": 21.322
+  },
+  {
+   "id": "s_magazine",
+   "text": "Le magazine-pays et l’annuaire marchand du Bénin.",
+   "start": 21.525,
+   "end": 24.458
+  },
+  {
+   "id": "s_categories",
+   "text": "Hébergement, transport, restauration, loisirs, bien-être…",
+   "start": 24.465,
+   "end": 28.846
+  },
+  {
+   "id": "s_place",
+   "text": "Votre activité a sa place.",
+   "start": 28.969,
+   "end": 30.836
+  },
+  {
+   "id": "s_rejoignez",
+   "text": "Rejoignez l’annuaire, et faites-vous référencer gratuitement, après vérification de votre établissement.",
+   "start": 30.984,
+   "end": 36.318
+  },
+  {
+   "id": "s_publics",
+   "text": "Voyageurs, diaspora, investisseurs… faites découvrir votre savoir-faire à ceux qui préparent leur venue au Bénin.",
+   "start": 36.412,
+   "end": 43.269
+  },
+  {
+   "id": "s_merite",
+   "text": "Votre établissement mérite d’être découvert.",
+   "start": 43.419,
+   "end": 45.972
+  },
+  {
+   "id": "s_url",
+   "text": "Faites-vous référencer gratuitement sur welcometobenin.com.",
+   "start": 46.133,
+   "end": 50.024
+  },
+  {
+   "id": "s_welcome",
+   "text": "Welcome to Bénine.",
+   "start": 50.449,
+   "end": 51.744
+  },
+  {
+   "id": "s_slogan",
+   "text": "L’annuaire qui fait la différence.",
+   "start": 51.886,
+   "end": 54.057
+  },
+  {
+   "id": "s_bienvenue",
+   "text": "Bienvenue au Bénin. Un monde de splendeurs.",
+   "start": 54.516,
+   "end": 57.716
+  }
+ ],
+ "words": [
+  {
+   "t": "le",
+   "s": 0.0,
+   "e": 0.152
+  },
+  {
+   "t": "bénin",
+   "s": 0.305,
+   "e": 1.143
+  },
+  {
+   "t": "une",
+   "s": 1.257,
+   "e": 1.371
+  },
+  {
+   "t": "terre",
+   "s": 1.448,
+   "e": 1.6
+  },
+  {
+   "t": "de",
+   "s": 1.676,
+   "e": 1.752
+  },
+  {
+   "t": "richesses",
+   "s": 1.905,
+   "e": 2.667
+  },
+  {
+   "t": "de",
+   "s": 2.705,
+   "e": 2.743
+  },
+  {
+   "t": "rencontres",
+   "s": 2.819,
+   "e": 3.581
+  },
+  {
+   "t": "et",
+   "s": 3.657,
+   "e": 3.733
+  },
+  {
+   "t": "dopportunités",
+   "s": 3.81,
+   "e": 5.029
+  },
+  {
+   "t": "un",
+   "s": 5.388,
+   "e": 5.464
+  },
+  {
+   "t": "hôtel",
+   "s": 5.693,
+   "e": 5.921
+  },
+  {
+   "t": "qui",
+   "s": 5.998,
+   "e": 6.15
+  },
+  {
+   "t": "accueille",
+   "s": 6.264,
+   "e": 6.988
+  },
+  {
+   "t": "un",
+   "s": 7.022,
+   "e": 7.098
+  },
+  {
+   "t": "restaurant",
+   "s": 7.403,
+   "e": 7.708
+  },
+  {
+   "t": "qui",
+   "s": 7.784,
+   "e": 7.86
+  },
+  {
+   "t": "fait",
+   "s": 7.936,
+   "e": 8.165
+  },
+  {
+   "t": "découvrir",
+   "s": 8.241,
+   "e": 8.775
+  },
+  {
+   "t": "ses",
+   "s": 8.851,
+   "e": 8.927
+  },
+  {
+   "t": "saveurs",
+   "s": 9.079,
+   "e": 9.765
+  },
+  {
+   "t": "un",
+   "s": 9.813,
+   "e": 9.889
+  },
+  {
+   "t": "guide",
+   "s": 9.965,
+   "e": 10.423
+  },
+  {
+   "t": "qui",
+   "s": 10.499,
+   "e": 10.575
+  },
+  {
+   "t": "transmet",
+   "s": 10.765,
+   "e": 11.108
+  },
+  {
+   "t": "son",
+   "s": 11.223,
+   "e": 11.337
+  },
+  {
+   "t": "histoire",
+   "s": 11.604,
+   "e": 12.175
+  },
+  {
+   "t": "un",
+   "s": 12.171,
+   "e": 12.209
+  },
+  {
+   "t": "chauffeur",
+   "s": 12.362,
+   "e": 12.895
+  },
+  {
+   "t": "qui",
+   "s": 13.047,
+   "e": 13.2
+  },
+  {
+   "t": "facilite",
+   "s": 13.276,
+   "e": 13.809
+  },
+  {
+   "t": "le",
+   "s": 13.847,
+   "e": 13.885
+  },
+  {
+   "t": "voyage",
+   "s": 13.962,
+   "e": 14.8
+  },
+  {
+   "t": "et",
+   "s": 14.961,
+   "e": 15.037
+  },
+  {
+   "t": "si",
+   "s": 15.113,
+   "e": 15.189
+  },
+  {
+   "t": "votre",
+   "s": 15.266,
+   "e": 15.418
+  },
+  {
+   "t": "établissement",
+   "s": 15.761,
+   "e": 16.104
+  },
+  {
+   "t": "pouvait",
+   "s": 16.18,
+   "e": 16.408
+  },
+  {
+   "t": "être",
+   "s": 16.485,
+   "e": 16.789
+  },
+  {
+   "t": "plus",
+   "s": 16.904,
+   "e": 17.018
+  },
+  {
+   "t": "facilement",
+   "s": 17.132,
+   "e": 17.475
+  },
+  {
+   "t": "découvert",
+   "s": 17.513,
+   "e": 18.085
+  },
+  {
+   "t": "",
+   "s": 18.466,
+   "e": 18.504
+  },
+  {
+   "t": "découvrez",
+   "s": 18.96,
+   "e": 19.493
+  },
+  {
+   "t": "welcome",
+   "s": 19.798,
+   "e": 20.255
+  },
+  {
+   "t": "to",
+   "s": 20.331,
+   "e": 20.407
+  },
+  {
+   "t": "bénine",
+   "s": 20.56,
+   "e": 21.322
+  },
+  {
+   "t": "le",
+   "s": 21.525,
+   "e": 21.563
+  },
+  {
+   "t": "magazine-pays",
+   "s": 21.639,
+   "e": 22.553
+  },
+  {
+   "t": "et",
+   "s": 22.629,
+   "e": 22.706
+  },
+  {
+   "t": "lannuaire",
+   "s": 22.782,
+   "e": 23.163
+  },
+  {
+   "t": "marchand",
+   "s": 23.239,
+   "e": 23.62
+  },
+  {
+   "t": "du",
+   "s": 23.696,
+   "e": 23.772
+  },
+  {
+   "t": "bénin",
+   "s": 23.848,
+   "e": 24.458
+  },
+  {
+   "t": "hébergement",
+   "s": 24.465,
+   "e": 25.341
+  },
+  {
+   "t": "transport",
+   "s": 25.646,
+   "e": 26.179
+  },
+  {
+   "t": "restauration",
+   "s": 26.293,
+   "e": 27.169
+  },
+  {
+   "t": "loisirs",
+   "s": 27.246,
+   "e": 27.931
+  },
+  {
+   "t": "bien-être",
+   "s": 28.007,
+   "e": 28.846
+  },
+  {
+   "t": "votre",
+   "s": 28.969,
+   "e": 29.083
+  },
+  {
+   "t": "activité",
+   "s": 29.388,
+   "e": 29.693
+  },
+  {
+   "t": "a",
+   "s": 29.845,
+   "e": 29.921
+  },
+  {
+   "t": "sa",
+   "s": 29.998,
+   "e": 30.15
+  },
+  {
+   "t": "place",
+   "s": 30.226,
+   "e": 30.836
+  },
+  {
+   "t": "rejoignez",
+   "s": 30.984,
+   "e": 31.365
+  },
+  {
+   "t": "lannuaire",
+   "s": 31.442,
+   "e": 32.127
+  },
+  {
+   "t": "et",
+   "s": 32.203,
+   "e": 32.28
+  },
+  {
+   "t": "faites-vous",
+   "s": 32.356,
+   "e": 32.661
+  },
+  {
+   "t": "référencer",
+   "s": 32.737,
+   "e": 33.27
+  },
+  {
+   "t": "gratuitement",
+   "s": 33.346,
+   "e": 34.032
+  },
+  {
+   "t": "après",
+   "s": 34.184,
+   "e": 34.337
+  },
+  {
+   "t": "vérification",
+   "s": 34.413,
+   "e": 35.099
+  },
+  {
+   "t": "de",
+   "s": 35.175,
+   "e": 35.251
+  },
+  {
+   "t": "votre",
+   "s": 35.302,
+   "e": 35.403
+  },
+  {
+   "t": "établissement",
+   "s": 35.48,
+   "e": 36.318
+  },
+  {
+   "t": "voyageurs",
+   "s": 36.412,
+   "e": 37.25
+  },
+  {
+   "t": "diaspora",
+   "s": 37.288,
+   "e": 38.088
+  },
+  {
+   "t": "investisseurs",
+   "s": 38.278,
+   "e": 39.231
+  },
+  {
+   "t": "faites",
+   "s": 39.307,
+   "e": 39.459
+  },
+  {
+   "t": "découvrir",
+   "s": 39.498,
+   "e": 39.993
+  },
+  {
+   "t": "votre",
+   "s": 40.031,
+   "e": 40.221
+  },
+  {
+   "t": "savoir-faire",
+   "s": 40.298,
+   "e": 40.983
+  },
+  {
+   "t": "à",
+   "s": 41.136,
+   "e": 41.212
+  },
+  {
+   "t": "ceux",
+   "s": 41.288,
+   "e": 41.44
+  },
+  {
+   "t": "qui",
+   "s": 41.517,
+   "e": 41.593
+  },
+  {
+   "t": "préparent",
+   "s": 41.707,
+   "e": 42.05
+  },
+  {
+   "t": "leur",
+   "s": 42.126,
+   "e": 42.202
+  },
+  {
+   "t": "venue",
+   "s": 42.278,
+   "e": 42.507
+  },
+  {
+   "t": "au",
+   "s": 42.545,
+   "e": 42.583
+  },
+  {
+   "t": "bénin",
+   "s": 42.659,
+   "e": 43.269
+  },
+  {
+   "t": "votre",
+   "s": 43.419,
+   "e": 43.534
+  },
+  {
+   "t": "établissement",
+   "s": 43.877,
+   "e": 44.219
+  },
+  {
+   "t": "mérite",
+   "s": 44.448,
+   "e": 44.829
+  },
+  {
+   "t": "dêtre",
+   "s": 44.867,
+   "e": 45.058
+  },
+  {
+   "t": "découvert",
+   "s": 45.134,
+   "e": 45.972
+  },
+  {
+   "t": "faites-vous",
+   "s": 46.133,
+   "e": 46.911
+  },
+  {
+   "t": "référencer",
+   "s": 46.911,
+   "e": 47.619
+  },
+  {
+   "t": "gratuitement",
+   "s": 47.619,
+   "e": 48.468
+  },
+  {
+   "t": "sur",
+   "s": 48.468,
+   "e": 48.68
+  },
+  {
+   "t": "welcometobenincom",
+   "s": 48.68,
+   "e": 50.024
+  },
+  {
+   "t": "welcome",
+   "s": 50.449,
+   "e": 50.677
+  },
+  {
+   "t": "to",
+   "s": 50.83,
+   "e": 50.906
+  },
+  {
+   "t": "bénine",
+   "s": 50.982,
+   "e": 51.744
+  },
+  {
+   "t": "lannuaire",
+   "s": 51.886,
+   "e": 52.457
+  },
+  {
+   "t": "qui",
+   "s": 52.533,
+   "e": 52.609
+  },
+  {
+   "t": "fait",
+   "s": 52.762,
+   "e": 52.914
+  },
+  {
+   "t": "la",
+   "s": 52.952,
+   "e": 52.99
+  },
+  {
+   "t": "différence",
+   "s": 53.067,
+   "e": 54.057
+  },
+  {
+   "t": "bienvenue",
+   "s": 54.516,
+   "e": 54.897
+  },
+  {
+   "t": "au",
+   "s": 54.973,
+   "e": 55.049
+  },
+  {
+   "t": "bénin",
+   "s": 55.126,
+   "e": 55.735
+  },
+  {
+   "t": "un",
+   "s": 55.773,
+   "e": 55.811
+  },
+  {
+   "t": "monde",
+   "s": 55.964,
+   "e": 56.345
+  },
+  {
+   "t": "de",
+   "s": 56.421,
+   "e": 56.497
+  },
+  {
+   "t": "splendeurs",
+   "s": 56.573,
+   "e": 57.716
+  }
+ ]
+}

@@ -23,6 +23,11 @@ type Props = {
   /** Étalonnage commun à tous les plans (cohérence). */
   grade?: string;
   dim?: number;
+  /** 'band' : en 9:16, une image large est montrée NETTE en bande centrale (fond flouté) au lieu d'être agrandie */
+  mode?: 'cover' | 'band';
+  /** largeur / hauteur de la source (pour la bande) */
+  w?: number;
+  h?: number;
 };
 
 export const GRADE = 'contrast(1.07) saturate(1.1) sepia(0.12) brightness(0.97)';
@@ -33,7 +38,7 @@ export const GRADE = 'contrast(1.07) saturate(1.1) sepia(0.12) brightness(0.97)'
  */
 export const Shot: React.FC<Props> = ({
   src, kind = 'image', orient = 'l', dur, zoom = [1.06, 1.16], panX = [0, 0], panY = [0, 0],
-  focus = '50% 50%', focusPan, videoFrom = 0, fadeIn = 10, fadeOut = 10, grade = GRADE, dim = 0,
+  focus = '50% 50%', focusPan, videoFrom = 0, fadeIn = 10, fadeOut = 10, grade = GRADE, dim = 0, mode = 'cover', w: sw, h: sh,
 }) => {
   const frame = useCurrentFrame();
   const { width, height, fps } = useVideoConfig();
@@ -55,10 +60,22 @@ export const Shot: React.FC<Props> = ({
     );
 
   const framed = !isV && orient === 'p';
+  const band = isV && mode === 'band' && !!sw && !!sh;
 
   return (
     <AbsoluteFill style={{ opacity, overflow: 'hidden', background: '#000' }}>
-      {framed ? (
+      {band ? (
+        <>
+          <AbsoluteFill style={{ filter: `blur(40px) brightness(0.5) saturate(1.2) ${grade}`, transform: 'scale(1.4)' }}>
+            {media({ width: '100%', height: '100%', objectFit: 'cover' })}
+          </AbsoluteFill>
+          <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ width: '100%', aspectRatio: `${sw}/${sh}`, position: 'relative', overflow: 'hidden', boxShadow: '0 0 140px rgba(0,0,0,.7)', borderTop: '1px solid rgba(196,154,69,.35)', borderBottom: '1px solid rgba(196,154,69,.35)' }}>
+              {media({ width: '100%', height: '100%', objectFit: 'cover', objectPosition: pos, transform: tf, filter: grade })}
+            </div>
+          </AbsoluteFill>
+        </>
+      ) : framed ? (
         <>
           <AbsoluteFill style={{ filter: `blur(40px) brightness(0.62) saturate(1.2) ${grade}`, transform: 'scale(1.3)' }}>
             {media({ width: '100%', height: '100%', objectFit: 'cover' })}

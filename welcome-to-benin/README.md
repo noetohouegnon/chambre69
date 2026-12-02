@@ -1,4 +1,4 @@
-# Welcome to benin — film publicitaire institutionnel (70–75 s)
+# Welcome to benin — film publicitaire institutionnel (≈ 61 s)
 
 Film réalisé avec **Remotion + React + TypeScript + FFmpeg**. Deux formats : **9:16 (1080×1920)** et **16:9 (1920×1080)**, 30 fps, H.264 + AAC. Le 16:9 est une **recomposition** (mise en page propre à chaque format), pas un recadrage.
 
@@ -14,6 +14,7 @@ Film réalisé avec **Remotion + React + TypeScript + FFmpeg**. Deux formats : *
 ## Reproduire les exports
 ```bash
 npm install
+python3 scripts/build_voice.py           # remonte la voix (phrases retirées, pauses) et produit src/config/cues.json (tous les repères du film)
 python3 scripts/make_music.py            # (re)génère musique + effets originaux (numpy/scipy requis : pip install numpy scipy)
 python3 scripts/make_srt.py              # sous-titres
 npm run render:vertical                   # -> out/welcome-to-benin-vertical.mp4
