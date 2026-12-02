@@ -28,6 +28,7 @@ export const PHOTO = {
   pottery: { src: ph('adjarra-poterie.jpg'), orient: 'p' as const, place: 'ADJARRA', w: 1707, h: 2560 },
   pythonTemple: { src: ph('ouidah-temple-pythons-facade.jpg'), orient: 'p' as const, place: 'OUIDAH', w: 1284, h: 1690 },
   vodunProcession: { src: ph('vodun-days-procession.jpg'), orient: 'p' as const, w: 1440, h: 1920 },
+  loversCanal: { src: ph('lovers-canal-good.jpeg'), orient: 'l' as const, w: 2528, h: 1684 },
   gaaniDancers: { src: ph('gaani-bariba-dancers-dust.jpg'), orient: 'p' as const, w: 2400, h: 3600 },
   mural: { src: ph('cotonou-street-art-mural.jpg'), orient: 'l' as const, place: 'COTONOU', w: 1440, h: 963 },
 } as const;
@@ -36,6 +37,7 @@ export const PHOTO = {
 const fp = (n: string) => ({ v: `assets/freepik/${n}-v.mp4`, h: `assets/freepik/${n}-h.mp4` });
 export const CLIP = {
   hotel: fp('hotel-receptionist'), chef: fp('chef-kitchen'), chauffeur: fp('chauffeur-hands'), manager: fp('manager-restaurant'),
+  couple: fp('couple-smile'), couplePlan: fp('couple-plan'), coupleWalk: fp('couple-walk'),
   cafe: fp('owner-cafe'), portrait: fp('owner-portrait'), traveler: fp('traveler-phone'),
 } as const;
 

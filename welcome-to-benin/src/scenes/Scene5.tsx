@@ -10,7 +10,7 @@ import { easeOut, prog } from '../animations/motion';
 import { SCENES, TOTAL_SECONDS, cue, local, s, word } from '../config/timeline';
 
 
-const UrlPill: React.FC<{ at: number; until: number; size: number; style?: React.CSSProperties }> = ({ at, until, size, style }) => {
+export const UrlPill: React.FC<{ at: number; until: number; size: number; style?: React.CSSProperties }> = ({ at, until, size, style }) => {
   const frame = useCurrentFrame();
   const { u } = useU();
   const p = prog(frame, at, 20, easeOut) * (1 - prog(frame, until - 8, 8));
@@ -31,7 +31,7 @@ const Fb: React.FC<{ s: number }> = ({ s: sz }) => (
   <svg width={sz} height={sz} viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5.5" fill="none" stroke={COLORS.creme} strokeWidth="1.8" /><path d="M13.2 20v-6.5h2.3l.4-2.7h-2.7V9.2c0-.8.3-1.3 1.4-1.3H16V5.5c-.3 0-1.1-.1-2.1-.1-2.1 0-3.5 1.3-3.5 3.6v2h-2.4v2.7h2.4V20z" fill={COLORS.creme} /></svg>
 );
 /** Comptes réels de Welcome to benin (pied de page du site) : Instagram @welcome.tobenin et page Facebook « Welcome to Benin ». */
-const Socials: React.FC<{ at: number; y: number }> = ({ at, y }) => {
+export const Socials: React.FC<{ at: number; y: number }> = ({ at, y }) => {
   const frame = useCurrentFrame();
   const { u, isV } = useU();
   const p = prog(frame, at, 20, easeOut);

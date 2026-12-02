@@ -5,6 +5,8 @@
   "scripts": {
     "studio": "remotion studio src/index.ts",
     "render:vertical": "remotion render src/index.ts WTB-Vertical out/welcome-to-benin-vertical.mp4 --codec=h264 --audio-codec=aac --crf=18",
+    "render:film-vertical": "remotion render src/index.ts FILM-Vertical out/film-vertical-raw.mp4 --codec=h264 --audio-codec=aac --crf=18",
+    "render:film-horizontal": "remotion render src/index.ts FILM-Horizontal out/film-horizontal-raw.mp4 --codec=h264 --audio-codec=aac --crf=18",
     "render:horizontal": "remotion render src/index.ts WTB-Horizontal out/welcome-to-benin-horizontal.mp4 --codec=h264 --audio-codec=aac --crf=18"
   },
   "dependencies": {

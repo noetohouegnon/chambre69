@@ -25,6 +25,9 @@ Toutes sont des vidéos **« free »** (non premium, non générées par IA), t�
 | `traveler-phone` | African american using her smartphone in street | 1943100 | Fond de « Et si votre établissement… » |
 | `manager-restaurant` | African American female restaurant manager in the kitchen, looking at camera, smiling | 1923827 | Montage « mérite d'être découvert » |
 | `owner-cafe` | Young african american female barista posing for the camera… | 475371 | Montage « mérite d'être découvert » |
+| `couple-smile` | African american young happy man and woman travellers at bus stop watching a map and looking at camera | 475505 | Film « court métrage » : couple de voyageurs |
+| `couple-plan` | … travellers at bus stop talking and using smartphone to plan a route | 475504 | Film « court métrage » : « Et si votre établissement… » |
+| `couple-walk` | African American young couple of tourists walking with map and looking for right route in bus station | 475467 | Film « court métrage » : « Un guide… » |
 | `owner-portrait` | Portrait of young woman working in a warehouse strore room 4k | 1899026 | Réservé (non utilisé dans le montage final) |
 
 **Licence : à vérifier avant diffusion.** Les ressources Freepik « free » imposent en général de **citer Freepik / l'auteur** (par exemple dans la description de la publication : « Vidéos : Freepik »). Sans mention, un abonnement Freepik Premium est nécessaire. Les lieux et personnes de ces clips ne sont **pas** présentés comme situés au Bénin ni comme des partenaires.

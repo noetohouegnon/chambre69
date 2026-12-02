@@ -22,6 +22,12 @@ npm run render:horizontal                 # -> out/welcome-to-benin-horizontal.m
 ```
 Le rendu utilise le Chromium pré-installé (voir `remotion.config.ts` : adaptez `setBrowserExecutable` ou supprimez-le pour laisser Remotion télécharger le sien). Les scripts `render:*` produisent un fichier brut ; `scripts/master.sh brut.mp4 final.mp4` applique la normalisation sonore (−16 LUFS).
 
+## Version « court métrage » (style B)
+```bash
+npm run render:film-vertical      # puis scripts/master.sh out/film-vertical-raw.mp4 out/welcome-to-benin-film-vertical.mp4
+npm run render:film-horizontal    # puis scripts/master.sh … 20 (CRF 20 pour rester sous 100 Mo)
+```
+
 ## Prévisualisation navigateur (outil de production)
 ```bash
 npx esbuild src/preview/main.tsx --bundle --outfile=preview/bundle.js --jsx=automatic --loader:.woff2=file

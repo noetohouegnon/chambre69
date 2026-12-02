@@ -50,6 +50,14 @@ Contrôles : 61,53 s, 30 fps, yuv420p BT.709, AAC 48 kHz, −16,0 LUFS, crête �
 - **Écran final** : logo, slogan, adresse, puis les comptes réels relevés dans le pied de page du site : Instagram **@welcome.tobenin** et page Facebook **Welcome to Benin** (le site cite aussi un compte Instagram en anglais, @welcometobenin.en, non affiché).
 - Contrôles : 60,13 s, 30 fps, yuv420p, −16,0 LUFS, crête −1,5 dBFS, voix à 1,04 s.
 
+## Version « court métrage publicitaire » (style B, 2 décembre 2026)
+Même voix, même texte, même musique ; autre réalisation (compositions `FILM-Vertical` et `FILM-Horizontal`, fichier `src/film/Film.tsx`).
+- **Direction** : format cinéma (bandes noires, fenêtre 4:5 en vertical, 2,35:1 en horizontal), **sous-titres dans les bandes calés mot à mot sur la voix**, étalonnage ombres froides / lumières chaudes, éclats de lumière dorée aux coupes, grain de film, mots-clés plein cadre pour les catégories et les publics, petit logo dans la bande haute.
+- **Récit** : le couple de voyageurs cherche, les professionnelles sourient à la caméra, puis la plateforme est révélée avec de vraies captures du site ; fin sobre (logo, slogan, adresse, comptes).
+- **Images** : vraies vidéos Freepik « free » (réceptionniste, cuisinier, chauffeur, couple de voyageurs, portraits) et photos authentiques du site pour les lieux du Bénin. En 16:9, les photos portrait sont remplacées par des plans larges.
+- **Limite rencontrée** : le compte Magnific gratuit a atteint sa limite de téléchargements après 10 clips ; 4 clips prévus (tailleur fier de sa boutique, artisans, couple qui cuisine, homme d'affaires) n'ont pas pu être récupérés.
+- Contrôles : 60,13 s, 30 fps, yuv420p, −16,0 LUFS, crête −1,5 dBFS ; vertical 91 Mo, horizontal 52 Mo.
+
 ## Ce que je n'ai PAS pu vérifier
 - **L'écoute.** Je ne peux pas entendre l'audio, donc la prononciation « Bénine » n'est pas vérifiée à l'oreille (la transcription automatique rend bien « Bénine »). La musique et l'équilibre voix/musique (≈ 11 dB d'écart calculé) sont mesurés, pas écoutés. À écouter avant diffusion.
 - **La lecture sur de vrais smartphones** et les réglages propres à Instagram / TikTok / Facebook.
