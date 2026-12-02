@@ -11,7 +11,7 @@ D = 'public/assets/voiceover/'
 SR = 44100
 TEMPO = 1.05          # vitesse finale (hauteur inchangée)
 LEAD = 1.0            # silence musical avant la voix (s, temps du film)
-TAIL = 3.0            # temps d'écran final après le dernier mot (s)
+TAIL = 5.0            # temps d'écran final après le dernier mot (s)
 
 with wave.open(D + 'spliced.wav') as w:
     x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float64) / 32768
@@ -50,7 +50,7 @@ SENT = [
     ('s_slogan',  'L’annuaire qui fait la différence.',                                  5, 0.28),
     ('s_bienvenue', 'Bienvenue au Bénin. Un monde de splendeurs.',                       7, None),
 ]
-REMOVED = {'s_voyage', 's_visible'}
+REMOVED = {'s_voyage', 's_visible', 's_bienvenue'}
 
 # découpe des mots par phrase
 i = 0; groups = []

@@ -17,7 +17,8 @@ def cue_start(i): return next(c['start'] for c in _cues['cues'] if c['id'] == i)
 def cue_end(i): return next(c['end'] for c in _cues['cues'] if c['id'] == i) + LEAD
 def word_t(txt, nth=0): return [w['s'] for w in _cues['words'] if w['t'] == txt][nth] + LEAD
 T_S2, T_S3, T_S4, T_S5 = cue_start('s_hotel'), cue_start('s_etsi'), cue_start('s_decouvrez'), cue_start('s_merite')
-T_URL, T_WEL, T_SLO, T_BIEN = cue_start('s_url'), cue_start('s_welcome'), cue_start('s_slogan'), cue_start('s_bienvenue')
+T_URL, T_WEL, T_SLO = cue_start('s_url'), cue_start('s_welcome'), cue_start('s_slogan')
+T_BIEN = cue_end('s_slogan')
 T_VOICE_END = LEAD + _cues['voiceLength']
 N = int(SR * DUR)
 BPM = 84.0

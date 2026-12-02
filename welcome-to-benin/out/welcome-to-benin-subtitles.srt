@@ -77,11 +77,3 @@ sur welcometobenin.com.
 00:00:51,449 --> 00:00:55,307
 Welcome to benin. L’annuaire qui fait
 la différence.
-
-18
-00:00:55,516 --> 00:00:56,743
-Bienvenue au Bénin.
-
-19
-00:00:56,773 --> 00:00:58,966
-Un monde de splendeurs.

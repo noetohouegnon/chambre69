@@ -24,6 +24,30 @@ const UrlPill: React.FC<{ at: number; until: number; size: number; style?: React
   );
 };
 
+const Insta: React.FC<{ s: number }> = ({ s: sz }) => (
+  <svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke={COLORS.creme} strokeWidth="1.8"><rect x="3" y="3" width="18" height="18" rx="5.5" /><circle cx="12" cy="12" r="4.2" /><circle cx="17.3" cy="6.7" r="1" fill={COLORS.creme} stroke="none" /></svg>
+);
+const Fb: React.FC<{ s: number }> = ({ s: sz }) => (
+  <svg width={sz} height={sz} viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5.5" fill="none" stroke={COLORS.creme} strokeWidth="1.8" /><path d="M13.2 20v-6.5h2.3l.4-2.7h-2.7V9.2c0-.8.3-1.3 1.4-1.3H16V5.5c-.3 0-1.1-.1-2.1-.1-2.1 0-3.5 1.3-3.5 3.6v2h-2.4v2.7h2.4V20z" fill={COLORS.creme} /></svg>
+);
+/** Comptes réels de Welcome to benin (pied de page du site) : Instagram @welcome.tobenin et page Facebook « Welcome to Benin ». */
+const Socials: React.FC<{ at: number; y: number }> = ({ at, y }) => {
+  const frame = useCurrentFrame();
+  const { u, isV } = useU();
+  const p = prog(frame, at, 20, easeOut);
+  if (p <= 0) return null;
+  const item = (icon: React.ReactNode, label: string) => (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 16 * u }}>{icon}<span>{label}</span></div>
+  );
+  return (
+    <div style={{ position: 'absolute', left: 0, right: 0, top: y, display: 'flex', flexDirection: isV ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: (isV ? 22 : 70) * u,
+      opacity: p, transform: `translateY(${(1 - p) * 20 * u}px)`, color: COLORS.creme, fontFamily: FONTS.sans, fontWeight: 400, fontSize: 48 * u, letterSpacing: '0.02em' }}>
+      {item(<Insta s={56 * u} />, '@welcome.tobenin')}
+      {item(<Fb s={56 * u} />, 'Welcome to Benin')}
+    </div>
+  );
+};
+
 /**
  * SCÈNE 5 — appel à l'action, puis écran final volontairement sobre :
  * logo + une seule ligne de texte à la fois + adresse. Chaque ligne apparaît quand elle est dite.
@@ -34,7 +58,7 @@ export const Scene5: React.FC = () => {
   const start = SCENES[4].start;
   const L = local(start);
   const total = TOTAL_SECONDS;
-  const cM = cue('s_merite'), cU = cue('s_url'), cW = cue('s_welcome'), cS = cue('s_slogan'), cB = cue('s_bienvenue');
+  const cU = cue('s_url'), cW = cue('s_welcome'), cS = cue('s_slogan');
   const fadeEnd = 1 - prog(frame, L(total - 0.7), s(0.7));
   const urlWord = word('welcometobenincom');
 
@@ -43,8 +67,8 @@ export const Scene5: React.FC = () => {
     { src: isV ? CLIP.manager.v : CLIP.manager.h, kind: 'video' as const },
     { src: isV ? CLIP.cafe.v : CLIP.cafe.h, kind: 'video' as const },
     { src: isV ? CLIP.portrait.v : CLIP.portrait.h, kind: 'video' as const },
-    { ...PHOTO.vodunDancers, kind: 'image' as const },
-    { ...PHOTO.gaaniDancers, kind: 'image' as const },
+    { ...(isV ? PHOTO.vodunProcession : PHOTO.vodunDancers), kind: 'image' as const },
+    { ...PHOTO.pottery, kind: 'image' as const },
   ];
   const montageEnd = cU.start + 0.05;
   const per = (s(montageEnd) - s(start)) / MONTAGE.length;
@@ -89,13 +113,10 @@ export const Scene5: React.FC = () => {
         </AbsoluteFill>
       </Sequence>
       <div style={{ position: 'absolute', inset: 0, opacity: fadeEnd }}>
-        <SyncTitle id="s_slogan" text="L’annuaire qui fait la différence." sceneStart={start} until={cB.start - 0.04} size={isV ? 62 : 58} italic weight={400}
-          style={{ top: P * u + (isV ? 0 : 0), left: 60 * u, right: 60 * u }} />
-        <SyncTitle id="s_bienvenue" text="Bienvenue au Bénin." range={[0, 3]} sceneStart={start} until={total} size={isV ? 72 : 64} weight={600}
+        <SyncTitle id="s_slogan" text="L’annuaire qui fait la différence." sceneStart={start} until={total} size={isV ? 62 : 58} italic weight={400}
           style={{ top: P * u, left: 60 * u, right: 60 * u }} />
-        <SyncTitle id="s_bienvenue" text="Un monde de splendeurs." range={[3, 7]} sceneStart={start} until={total} size={isV ? 72 : 64} italic weight={400} color={COLORS.or}
-          style={{ top: (P + (isV ? 92 : 80)) * u, left: 60 * u, right: 60 * u }} />
-        <UrlPill at={L(cS.start + 0.2)} until={s(total - start) + 5} size={isV ? 54 : 52} style={{ top: (isV ? 1260 : 880) * u }} />
+        <UrlPill at={L(cS.start + 0.2)} until={s(total - start) + 5} size={isV ? 54 : 52} style={{ top: (isV ? 1130 : 760) * u }} />
+        <Socials at={L(cS.end + 0.3)} y={(isV ? 1330 : 900) * u} />
       </div>
     </AbsoluteFill>
   );

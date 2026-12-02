@@ -44,6 +44,12 @@ Contrôles : 61,53 s, 30 fps, yuv420p BT.709, AAC 48 kHz, −16,0 LUFS, crête �
 - **Licence à vérifier** : les ressources Freepik « free » imposent en général la mention de Freepik / de l'auteur (dans la description de la publication). Détail dans `public/assets/INVENTAIRE.md`.
 - Ces clips illustrent des métiers de façon générique : ils ne sont pas présentés comme situés au Bénin ni comme des partenaires. Les lieux du Bénin restent les photos du site officiel.
 
+## Révision 6 (2 décembre 2026)
+- **Images en vertical** : dans la version 9:16, toutes les images occupent tout l'écran en format portrait (plus de bandes ni de fonds floutés). Les photos larges sont remplacées par des photos portrait du site : danseurs de Gani (ouverture), Temple des Pythons de Ouidah (« Un guide… »), procession Vodun et potier d'Adjarra (montage). La version 16:9 garde ses images larges.
+- **Fin du film** : « Bienvenue au Bénin. Un monde de splendeurs. » est supprimé, **dans la voix et à l'écran**. La voix s'arrête sur « L'annuaire qui fait la différence ». Le film passe à **60,1 s**.
+- **Écran final** : logo, slogan, adresse, puis les comptes réels relevés dans le pied de page du site : Instagram **@welcome.tobenin** et page Facebook **Welcome to Benin** (le site cite aussi un compte Instagram en anglais, @welcometobenin.en, non affiché).
+- Contrôles : 60,13 s, 30 fps, yuv420p, −16,0 LUFS, crête −1,5 dBFS, voix à 1,04 s.
+
 ## Ce que je n'ai PAS pu vérifier
 - **L'écoute.** Je ne peux pas entendre l'audio, donc la prononciation « Bénine » n'est pas vérifiée à l'oreille (la transcription automatique rend bien « Bénine »). La musique et l'équilibre voix/musique (≈ 11 dB d'écart calculé) sont mesurés, pas écoutés. À écouter avant diffusion.
 - **La lecture sur de vrais smartphones** et les réglages propres à Instagram / TikTok / Facebook.

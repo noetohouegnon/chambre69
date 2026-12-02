@@ -25,7 +25,7 @@ export const Scene1: React.FC = () => {
         <Shot {...PHOTO.ganvieStilt} dur={s(2.9)} zoom={[1.02, 1.14]} panY={[1.5, -1.5]} focus="50% 60%" fadeIn={8} fadeOut={14} />
       </Sequence>
       <Sequence from={L(2.7)} durationInFrames={s(2.5)}>
-        <Shot {...PHOTO.bouche} mode="band" dur={s(2.5)} zoom={[1.0, 1.08]} focusPan={[30, 70]} fadeIn={14} fadeOut={14} />
+        <Shot {...(isV ? PHOTO.gaaniDancers : PHOTO.bouche)} dur={s(2.5)} zoom={[1.02, 1.12]} {...(isV ? { focus: '50% 38%' } : { focusPan: [30, 70] as [number, number] })} fadeIn={14} fadeOut={14} />
       </Sequence>
       <Sequence from={L(4.9)} durationInFrames={s(end) - L(4.9)}>
         <Shot {...PHOTO.grandPopoSunset} dur={s(end) - L(4.9)} zoom={[1.0, 1.08]} panY={[-1.5, 1.5]} focus="50% 55%" fadeIn={14} fadeOut={14} />
@@ -41,7 +41,7 @@ export const Scene1: React.FC = () => {
       <SyncTitle id="s_benin" text="et d’opportunités." range={[8, 10]} sceneStart={start} until={sb.end + 0.45} size={isV ? 86 : 100} weight={400} italic style={ty} />
 
       <Tag text="GANVIÉ" at={L(1.2)} until={L(2.9)} style={tagPos} />
-      <Tag text="BOUCHE DU ROY" at={L(3.1)} until={L(4.9)} style={tagPos} />
+      {!isV && <Tag text="BOUCHE DU ROY" at={L(3.1)} until={L(4.9)} style={tagPos} />}
       <Tag text="GRAND-POPO" at={L(5.1)} until={s(end)} style={tagPos} />
     </AbsoluteFill>
   );

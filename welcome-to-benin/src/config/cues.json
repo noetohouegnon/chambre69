@@ -1,8 +1,8 @@
 {
  "lead": 1.0,
- "tail": 3.0,
- "voiceLength": 57.516,
- "total": 61.52,
+ "tail": 5.0,
+ "voiceLength": 54.127,
+ "total": 60.13,
  "cues": [
   {
    "id": "s_benin",
@@ -99,12 +99,6 @@
    "text": "L’annuaire qui fait la différence.",
    "start": 51.886,
    "end": 54.057
-  },
-  {
-   "id": "s_bienvenue",
-   "text": "Bienvenue au Bénin. Un monde de splendeurs.",
-   "start": 54.516,
-   "end": 57.716
   }
  ],
  "words": [
@@ -647,41 +641,6 @@
    "t": "différence",
    "s": 53.067,
    "e": 54.057
-  },
-  {
-   "t": "bienvenue",
-   "s": 54.516,
-   "e": 54.897
-  },
-  {
-   "t": "au",
-   "s": 54.973,
-   "e": 55.049
-  },
-  {
-   "t": "bénin",
-   "s": 55.126,
-   "e": 55.735
-  },
-  {
-   "t": "un",
-   "s": 55.773,
-   "e": 55.811
-  },
-  {
-   "t": "monde",
-   "s": 55.964,
-   "e": 56.345
-  },
-  {
-   "t": "de",
-   "s": 56.421,
-   "e": 56.497
-  },
-  {
-   "t": "splendeurs",
-   "s": 56.573,
-   "e": 57.716
   }
  ]
 }
