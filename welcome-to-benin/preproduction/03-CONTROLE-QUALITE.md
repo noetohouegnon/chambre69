@@ -58,6 +58,13 @@ Même voix, même texte, même musique ; autre réalisation (compositions `FILM-
 - **Limite rencontrée** : le compte Magnific gratuit a atteint sa limite de téléchargements après 10 clips ; 4 clips prévus (tailleur fier de sa boutique, artisans, couple qui cuisine, homme d'affaires) n'ont pas pu être récupérés.
 - Contrôles : 60,13 s, 30 fps, yuv420p, −16,0 LUFS, crête −1,5 dBFS ; vertical 91 Mo, horizontal 52 Mo.
 
+## Révision 7 — mockups téléphone refaits (2 décembre 2026)
+Problèmes corrigés : îlot qui recouvrait l'en-tête du site, captures rognées et zoomées, textes de page qui débordaient de l'écran, pastille « Offre de lancement » collée au téléphone, inclinaison qui déformait l'écran.
+- **Nouveau composant `ScrollPhone`** (`src/components/ScrollPhone.tsx`) : écran logique 390×844 ; barre d'état (9:41, signal, Wi-Fi, batterie) et îlot dans une zone sûre de 50 px ; **en-tête réel du site fixe** sous la barre ; **pages entières** du site (captures sans bandeau cookies ni bouton flottant) qui **défilent** comme sur un vrai téléphone ; aucun zoom, aucune inclinaison ; fondu et indicateur d'accueil en bas.
+- **Mise en page calculée** : dimensions du téléphone dérivées de la largeur d'écran (`phoneBox`), pastilles placées sous le téléphone (vertical) ou à sa gauche (horizontal), jamais en recouvrement.
+- **Défilements vérifiés** (`SCROLL`) : accueil → « Un pays, trois portes d'entrée » ; tarifs → bloc « 0 FCFA » puis liste « Ce que votre fiche inclut » ; transport → fiche MojoCars entière (sans la photo de la fiche suivante).
+- Appliqué aux **quatre** exports (film principal et court métrage, vertical et horizontal).
+
 ## Ce que je n'ai PAS pu vérifier
 - **L'écoute.** Je ne peux pas entendre l'audio, donc la prononciation « Bénine » n'est pas vérifiée à l'oreille (la transcription automatique rend bien « Bénine »). La musique et l'équilibre voix/musique (≈ 11 dB d'écart calculé) sont mesurés, pas écoutés. À écouter avant diffusion.
 - **La lecture sur de vrais smartphones** et les réglages propres à Instagram / TikTok / Facebook.

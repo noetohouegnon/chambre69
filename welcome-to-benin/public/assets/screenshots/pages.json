@@ -1,0 +1,83 @@
+{
+ "home": {
+  "header": {
+   "h": 72,
+   "tag": "HEADER"
+  },
+  "hidden": [
+   {
+    "tag": "DIV",
+    "top": 0,
+    "h": 844,
+    "w": 390
+   },
+   {
+    "tag": "BUTTON",
+    "top": 784,
+    "h": 40,
+    "w": 40
+   }
+  ],
+  "H": 9168,
+  "anchors": {
+   "Un pays, trois portes": 965,
+   "Racine & Culture": 1432,
+   "Coups de cœur pour préparer": 6232,
+   "Le calendrier des festivals": 2818,
+   "Infos pratiques": 2264
+  }
+ },
+ "transport": {
+  "header": {
+   "h": 72,
+   "tag": "HEADER"
+  },
+  "hidden": [
+   {
+    "tag": "DIV",
+    "top": 0,
+    "h": 844,
+    "w": 390
+   },
+   {
+    "tag": "BUTTON",
+    "top": 784,
+    "h": 40,
+    "w": 40
+   }
+  ],
+  "H": 3134,
+  "anchors": {
+   "MojoCars": 1334,
+   "Bio Bangana": 1775
+  }
+ },
+ "tarifs": {
+  "header": {
+   "h": 72,
+   "tag": "HEADER"
+  },
+  "hidden": [
+   {
+    "tag": "DIV",
+    "top": 0,
+    "h": 844,
+    "w": 390
+   },
+   {
+    "tag": "BUTTON",
+    "top": 784,
+    "h": 40,
+    "w": 40
+   }
+  ],
+  "H": 5601,
+  "anchors": {
+   "Vos clients vous cherchent": 300,
+   "Référencer mon établissement": 652,
+   "Ce que votre fiche inclut": 1864,
+   "Le badge Vérifié": 2355,
+   "Statut Partenaire": 2734
+  }
+ }
+}

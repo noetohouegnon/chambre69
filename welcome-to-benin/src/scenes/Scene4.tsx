@@ -2,7 +2,7 @@ import React from 'react';
 import { AbsoluteFill, Img, Sequence, staticFile, useCurrentFrame } from 'remotion';
 import { useU } from '../components/Cinema';
 import { Chip, SyncTitle } from '../components/Text';
-import { Phone } from '../components/Phone';
+import { ScrollPhone, SCROLL, phoneBox } from '../components/ScrollPhone';
 import { GoldDust, LogoReveal } from '../components/Brand';
 import { LOGO, PHOTO, SCREEN } from '../config/assets';
 import { COLORS, FONTS } from '../config/brand';
@@ -72,8 +72,10 @@ export const Scene4: React.FC = () => {
   const L = local(start);
   const end = SCENES[3].end + OVERLAP;
   const cD = cue('s_decouvrez'), cM = cue('s_magazine'), cC = cue('s_categories'), cR = cue('s_rejoignez'), cU = cue('s_publics');
-  const phoneW = isV ? 500 : 420;
-  const phonePos: React.CSSProperties = isV ? { left: (1080 * u - (phoneW + 28) * u) / 2, top: 130 * u } : { left: 1170 * u, top: 62 * u };
+  const phoneW = isV ? 470 : 380;                 // largeur de l'ÉCRAN
+  const pb = phoneBox(phoneW);
+  const phoneX = isV ? (1080 - pb.outerW) / 2 : 1400 - pb.outerW / 2;
+  const phoneY = isV ? 130 : (1080 - pb.outerH) / 2;
   const txt: React.CSSProperties = isV ? { top: 1330 * u, left: 70 * u, right: 70 * u } : { top: '34%', left: 140 * u, width: 840 * u, textAlign: 'left' };
   const al = isV ? 'center' : 'left';
   const chips = (top: number, htop: string): React.CSSProperties => ({ position: 'absolute', display: 'flex', gap: 16 * u, ...(isV ? { top: top * u, left: 0, right: 0, justifyContent: 'center' } : { top: htop, left: 140 * u }) });
@@ -92,8 +94,8 @@ export const Scene4: React.FC = () => {
         style={{ top: isV ? 950 * u : 660 * u, left: 60 * u, right: 60 * u }} />
 
       {/* B · « Le magazine-pays et l'annuaire marchand du Bénin. » */}
-      <Phone width={phoneW} at={L(cM.start - 0.25)} until={L(cC.start + 0.1)} style={phonePos}
-        screens={[{ src: SCREEN.home0, at: L(cM.start - 0.25) }, { src: SCREEN.home3, at: L(word('lannuaire') - 0.1) }]} />
+      <ScrollPhone page="home" width={phoneW} left={phoneX} top={phoneY} sceneStart={start} at={cM.start - 0.25} until={cC.start + 0.1}
+        keys={[{ t: cM.start - 0.25, y: SCROLL.home.top }, { t: word('lannuaire') - 0.3, y: SCROLL.home.top }, { t: word('lannuaire') + 0.9, y: SCROLL.home.portes }]} />
       <SyncTitle id="s_magazine" text="Le magazine-pays et l’annuaire marchand du Bénin." sceneStart={start} until={cC.start} size={isV ? 68 : 70} style={txt} align={al} />
 
       {/* C · « Hébergement, transport, restauration, loisirs, bien-être… Votre activité a sa place. » */}
@@ -102,8 +104,9 @@ export const Scene4: React.FC = () => {
         style={isV ? { top: 1290 * u, left: 60 * u, right: 60 * u } : { top: 800 * u, left: 0, right: 0 }} />
 
       {/* D · « Rejoignez l'annuaire, et faites-vous référencer gratuitement, après vérification de votre établissement. » */}
-      <Phone width={phoneW} at={L(cR.start - 0.1)} until={L(cU.start + 0.1)} style={phonePos}
-        screens={[{ src: SCREEN.tarifs0, at: L(cR.start - 0.1) }, { src: SCREEN.tarifs1, at: L(word('faites-vous') - 0.2) }, { src: SCREEN.tarifs2, at: L(word('après') - 0.2) }]} />
+      <ScrollPhone page="tarifs" width={phoneW} left={phoneX} top={phoneY} sceneStart={start} at={cR.start - 0.1} until={cU.start + 0.1}
+        keys={[{ t: cR.start - 0.1, y: SCROLL.tarifs.top }, { t: word('faites-vous') - 0.5, y: SCROLL.tarifs.top }, { t: word('faites-vous') + 0.6, y: SCROLL.tarifs.gratuit },
+          { t: word('après') - 0.3, y: SCROLL.tarifs.gratuit }, { t: word('après') + 0.9, y: SCROLL.tarifs.inclus }]} />
       <SyncTitle id="s_rejoignez" text="Rejoignez l’annuaire." range={[0, 2]} sceneStart={start} until={word('faites-vous') - 0.02} size={isV ? 74 : 68} style={txt} align={al} />
       <SyncTitle id="s_rejoignez" text="Faites-vous référencer gratuitement" range={[3, 6]} sceneStart={start} until={word('après') - 0.02} size={isV ? 74 : 68} style={txt} align={al} />
       <SyncTitle id="s_rejoignez" text="Après vérification de votre établissement." range={[6, 11]} sceneStart={start} until={cU.start - 0.02} size={isV ? 74 : 68} style={txt} align={al} />
@@ -113,8 +116,8 @@ export const Scene4: React.FC = () => {
       </div>
 
       {/* E · « Voyageurs, diaspora, investisseurs… faites découvrir votre savoir-faire à ceux qui préparent leur venue au Bénin. » */}
-      <Phone width={phoneW} at={L(cU.start - 0.1)} until={s(end - start)} style={phonePos} tilt={4}
-        screens={[{ src: SCREEN.transport0, at: L(cU.start - 0.1) }, { src: SCREEN.transport1, at: L(word('diaspora') - 0.3) }]} />
+      <ScrollPhone page="transport" width={phoneW} left={phoneX} top={phoneY} sceneStart={start} at={cU.start - 0.1} until={end}
+        keys={[{ t: cU.start - 0.1, y: SCROLL.transport.top }, { t: word('diaspora') - 0.2, y: SCROLL.transport.top }, { t: word('diaspora') + 1.0, y: SCROLL.transport.fiche }]} />
       <div style={chips(1330, '34%')}>
         <Chip text="Voyageurs" at={L(word('voyageurs')) - 3} size={34} />
         <Chip text="Diaspora" at={L(word('diaspora')) - 3} size={34} />

@@ -5,7 +5,7 @@ import { AudioTrack } from '../audio/AudioTrack';
 import { Cinema } from '../components/Cinema';
 import { Shot } from '../components/Shot';
 import { Chip, SyncTitle } from '../components/Text';
-import { Phone } from '../components/Phone';
+import { ScrollPhone, SCROLL, phoneBox } from '../components/ScrollPhone';
 import { GoldDust, LogoReveal } from '../components/Brand';
 import { Socials, UrlPill } from '../scenes/Scene5';
 import { CLIP, LOGO, PHOTO, SCREEN } from '../config/assets';
@@ -62,9 +62,14 @@ export const Film: React.FC = () => {
   const capStyle: React.CSSProperties = { top: capTop, left: isV ? 70 : 120, right: isV ? 70 : 120 };
   const capSize = isV ? 50 : 44;
   const clip = (c: { v: string; h: string }) => (isV ? c.v : c.h);
-  const phoneW = isV ? 470 : 330;
-  const phoneH = phoneW / 0.4621 + 28;
-  const phonePos: React.CSSProperties = { left: (pic.w - (phoneW + 28)) / 2, top: (pic.h - phoneH) / 2 };
+  const phoneW = isV ? 500 : 330;                // largeur de l'ÉCRAN
+  const pb = phoneBox(phoneW);
+  const phoneX = (pic.w - pb.outerW) / 2;
+  const phoneY = isV ? 60 : (pic.h - pb.outerH) / 2;
+  // pastilles : sous le téléphone en vertical, à gauche en horizontal (jamais en recouvrement)
+  const chipBox: React.CSSProperties = isV
+    ? { position: 'absolute', left: 0, right: 0, top: phoneY + pb.outerH + 40, display: 'flex', gap: 16, justifyContent: 'center' }
+    : { position: 'absolute', right: pic.w - phoneX + 60, top: pic.h / 2 - 60, display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'flex-end' };
   const wordSize = isV ? 112 : 118;
 
   const cD = cue('s_decouvrez'), cM = cue('s_magazine'), cCat = cue('s_categories'), cP = cue('s_place'), cR = cue('s_rejoignez'), cPub = cue('s_publics');
@@ -116,8 +121,8 @@ export const Film: React.FC = () => {
             <LogoReveal at={s(0.1)} width={isV ? 800 : 620} style={{ left: (pic.w - (isV ? 800 : 620)) / 2, top: pic.h / 2 - (isV ? 800 : 620) * 0.329 / 2 - 10 }} />
           </Sequence>
           {blurBg('mbg', cM.start - 0.3, cCat.start + 0.1, CLIP.traveler)}
-          <Phone width={phoneW} at={s(cM.start - 0.25)} until={s(cCat.start + 0.05)} style={phonePos}
-            screens={[{ src: SCREEN.home0, at: s(cM.start - 0.25) }, { src: SCREEN.home3, at: s(word('lannuaire') - 0.1) }]} />
+          <ScrollPhone page="home" width={phoneW} left={phoneX} top={phoneY} at={cM.start - 0.25} until={cCat.start + 0.05}
+            keys={[{ t: cM.start - 0.25, y: SCROLL.home.top }, { t: word('lannuaire') - 0.3, y: SCROLL.home.top }, { t: word('lannuaire') + 0.9, y: SCROLL.home.portes }]} />
 
           {/* Catégories : un mot, un plan */}
           {[
@@ -146,9 +151,10 @@ export const Film: React.FC = () => {
 
           {/* Gratuit, vérifié */}
           {blurBg('rbg', cR.start - 0.1, cPub.start + 0.1, CLIP.cafe)}
-          <Phone width={phoneW} at={s(cR.start - 0.1)} until={s(cPub.start + 0.05)} style={phonePos}
-            screens={[{ src: SCREEN.tarifs0, at: s(cR.start - 0.1) }, { src: SCREEN.tarifs1, at: s(word('faites-vous') - 0.2) }, { src: SCREEN.tarifs2, at: s(word('après') - 0.2) }]} />
-          <div style={{ position: 'absolute', left: 0, right: 0, top: isV ? 1325 : 760, display: 'flex', gap: 16, justifyContent: 'center' }}>
+          <ScrollPhone page="tarifs" width={phoneW} left={phoneX} top={phoneY} at={cR.start - 0.1} until={cPub.start + 0.05}
+            keys={[{ t: cR.start - 0.1, y: SCROLL.tarifs.top }, { t: word('faites-vous') - 0.5, y: SCROLL.tarifs.top }, { t: word('faites-vous') + 0.6, y: SCROLL.tarifs.gratuit },
+              { t: word('après') - 0.3, y: SCROLL.tarifs.gratuit }, { t: word('après') + 0.9, y: SCROLL.tarifs.inclus }]} />
+          <div style={chipBox}>
             <Chip text="OFFRE DE LANCEMENT" at={s(word('gratuitement'))} until={s(cPub.start - 0.02)} gold size={26} />
             <Chip text="✓ Vérifié" at={s(word('vérification'))} until={s(cPub.start - 0.02)} size={26} />
           </div>
@@ -161,8 +167,8 @@ export const Film: React.FC = () => {
           <WordCard text="Diaspora" a={tPub[1]} b={tPub[2] - 0.05} size={wordSize} />
           <WordCard text="Investisseurs" a={tPub[2]} b={tPub[3] - 0.05} size={isV ? 92 : 108} />
           {blurBg('pbg', tPub[3] - 0.15, cMer.start + 0.1, CLIP.coupleWalk)}
-          <Phone width={phoneW} at={s(tPub[3] - 0.1)} until={s(cMer.start + 0.05)} style={phonePos} tilt={4}
-            screens={[{ src: SCREEN.transport0, at: s(tPub[3] - 0.1) }, { src: SCREEN.transport1, at: s(tPub[3] + 1.0) }]} />
+          <ScrollPhone page="transport" width={phoneW} left={phoneX} top={phoneY} at={tPub[3] - 0.1} until={cMer.start + 0.05}
+            keys={[{ t: tPub[3] - 0.1, y: SCROLL.transport.top }, { t: tPub[3] + 0.6, y: SCROLL.transport.top }, { t: tPub[3] + 1.6, y: SCROLL.transport.fiche }]} />
 
           {/* 5 · « Votre établissement mérite d'être découvert. » */}
           {cut('m1', cMer.start - 0.1, cMer.start + 1.0, (d) => <Shot src={clip(CLIP.portrait)} kind="video" dur={d} zoom={[1.0, 1.1]} focus="50% 30%" grade={G} fadeIn={6} fadeOut={5} />)}
