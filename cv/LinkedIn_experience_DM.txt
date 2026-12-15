@@ -1,0 +1,17 @@
+Stage au sein de DM+ AssurConseil, entité de DIGITAL MIND PLUS GROUP et mandataire de SanlamAllianz : conseil en assurance, souscription, contrôle qualité, suivi client, développement de partenariats et accompagnement des équipes terrain.
+
+• Analyse et conseil : étude des besoins, des garanties existantes et des caractéristiques du véhicule ; préparation de propositions adaptées et explication des garanties, franchises, exclusions et limites contractuelles.
+
+• Souscription et qualité : vérification des pièces justificatives, préparation des dossiers, saisie et émission des contrats sur la plateforme SanlamAllianz, contrôle de la concordance entre proposition et contrat émis.
+
+• Suivi après-vente : suivi des demandes clients, préparation des avenants et orientation des déclarations de sinistres.
+
+• Outils digitaux et audits : collaboration avec DM+ Technologies autour du CRM, de l'assistant IA et d'ÉCHÉANCE+ ; relecture des propositions générées par l'IA ; plusieurs audits de la plateforme depuis quatre profils (client, conseiller, apporteur, chef d'équipe) avec plus de trente points relevés, la majorité corrigée ; proposition d'une maquette cliquable pour fluidifier le parcours ; travail sur les rendus PDF du rapport d'audit et du devis ; amélioration de l'algorithme de recommandation.
+
+• Partenariats B2B : identification et prospection de garages, concessionnaires, loueurs et entreprises disposant de flottes ; suivi des partenaires et opportunités dans le CRM.
+
+• Formation et accompagnement : supports pédagogiques et fiches produits, formation de six apporteurs, guides d'utilisation de la plateforme (conseillers, 46 pages, et apporteurs), assistance technique aux équipes terrain.
+
+• Documentation et coordination : mise à jour des fiches produits et procédures, coordination avec les équipes et partenaires, identification des besoins complémentaires.
+
+Environnement : assurance automobile et IARDT, analyse des garanties, souscription, contrôle documentaire, CRM, IA appliquée aux opérations, audit de plateforme, partenariats B2B et formation.
