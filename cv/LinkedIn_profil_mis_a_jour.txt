@@ -1,0 +1,43 @@
+=== TITRE (en-tête) ===
+Stagiaire conseiller assurance & opérations | Souscription auto, audit de plateforme, IA & no-code | Licence BFA, mention Très Bien | Dakar
+
+=== À PROPOS ===
+Licencié en Banque, Finance et Assurance (mention Très Bien, 1er de promotion), je construis un parcours à la croisée de l’assurance, du digital et de l’IA, avec l’assurance comme expertise métier.
+
+Depuis octobre 2026, j’effectue un stage de conseiller assurance et opérations chez DM+ AssurConseil, à Dakar. J’y travaille sur tout le parcours d’un dossier : du besoin du client à la souscription, puis au suivi des attestations, avenants et sinistres, dans le cadre du Code CIMA.
+
+CE QUE JE FAIS AU QUOTIDIEN
+
+Conseil et souscription
+• Analyse des besoins et de la couverture existante, comparatifs, simulations
+• Contrôle de la cohérence et de la complétude des dossiers ; souscription de contrats auto pour des clients
+• Suivi des attestations, avenants et sinistres ; relecture des propositions préparées avec l’aide de l’IA
+
+Processus et plateforme
+• Plusieurs audits de la plateforme de souscription depuis quatre profils (client, conseiller, apporteur, chef d’équipe) : plus de trente points relevés à l’équipe technique, la majorité corrigée
+• Proposition d’une maquette cliquable pour fluidifier le parcours ; travail sur les rendus PDF du rapport d’audit et du devis
+• Amélioration d’un algorithme de recommandation, orienté grâce à ma connaissance du métier
+
+Formation et adoption des outils
+• Formation de six apporteurs d’affaires ; guides d’utilisation de la plateforme pour les conseillers (46 pages) et les apporteurs
+• Suivi du réseau d’apporteurs : contrats, inscriptions, comptes, conventions d’apport, CRM
+
+CE QUI M’INTÉRESSE
+L’IA appliquée à l’assurance, en particulier le tri des sinistres et la vérification des pièces : un dossier dont l’information arrive incomplète au départ ralentit tout le reste. Je suis à l’aise avec le no-code et les outils d’IA, et j’apprends vite.
+
+À long terme, je veux construire des solutions insurtech et fintech pour l’Afrique, et entreprendre dans ce domaine. Je prépare une poursuite d’études en Finance digitale.
+
+Mon expérience est récente ; je cherche à apprendre auprès de professionnels qui travaillent sur l’assurance, les opérations et l’IA.
+
+=== EXPÉRIENCE : DM+ AssurConseil ===
+Poste : Stagiaire, Conseiller Assurance & Opérations (assurance auto)
+Début : octobre 2026 · Poste actuel
+Description : Souscription de contrats auto pour des clients et suivi des dossiers (attestations, avenants, sinistres, Code CIMA). Audits de la plateforme de souscription : plus de trente points relevés, la majorité corrigée ; maquette cliquable proposée ; rendus PDF du rapport d’audit et du devis. Amélioration d’un algorithme de recommandation. Formation de six apporteurs et guides d’utilisation (46 pages).
+
+=== EXPÉRIENCE : Nexora Tech ===
+Poste : Fondateur, freelance web et création digitale · 2026 – en cours
+Description : Conception et finalisation du site e-commerce de la boutique Chambre 69 (Dakar), de la coordination d’une équipe technique à la livraison.
+
+=== EXPÉRIENCE : JOJ Dakar 2026 ===
+Poste : Volontaire, Team leader · octobre – novembre 2026
+Description : Encadrement d’équipes sur trois zones (pavillons de 300 à près de 1 000 places) : contrôle d’accès, accueil et placement du public.
