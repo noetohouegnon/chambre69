@@ -41,12 +41,8 @@ function startTestServer(router: express.Router): Promise<{ baseUrl: string; clo
   });
 }
 
-test('Les routes privées GET/mutations exigent un jeton Bearer (401 sinon), bootstrap exige BOOTSTRAP_SETUP_TOKEN (403 sinon) et le flux actualités réel est utilisé', async () => {
-  const prevPass = process.env.ADMIN_PASSCODE;
-  const prevSetup = process.env.BOOTSTRAP_SETUP_TOKEN;
+test('Les routes privées GET/mutations exigent un jeton Bearer (401 sinon), l’initialisation admin n’est ouverte qu’en local et une seule fois et le flux actualités réel est utilisé', async () => {
   const prevNewsKey = process.env.NEWS_API_KEY;
-  delete process.env.ADMIN_PASSCODE;
-  process.env.BOOTSTRAP_SETUP_TOKEN = 'test-bootstrap-token-secure-2026';
   process.env.NEWS_API_KEY = 'configured-for-test';
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'marketmind-api-'));
@@ -186,26 +182,40 @@ test('Les routes privées GET/mutations exigent un jeton Bearer (401 sinon), boo
       assert.equal(r.status, 401, `La route ${r.url} devait renvoyer 401 sans jeton`);
     }
 
-    // 2a. Bootstrap sans setupToken doit retourner 403
-    const badBootRes = await fetch(`${srv.baseUrl}/auth/bootstrap`, {
+    // 2a. Initialisation via un proxy (en-tête X-Forwarded-For) => 403, même depuis localhost
+    const proxiedSetup = await fetch(`${srv.baseUrl}/auth/setup`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ passcode: 'Audit-Sec-Pass-2026' }),
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '203.0.113.7' },
+      body: JSON.stringify({ username: 'eyram', password: 'Audit-Sec-Pass-2026' }),
     });
-    assert.equal(badBootRes.status, 403);
+    assert.equal(proxiedSetup.status, 403);
 
-    // 2b. Bootstrap avec setupToken valide -> obtient un jeton Bearer valide
-    const bootRes = await fetch(`${srv.baseUrl}/auth/bootstrap`, {
+    // 2b. Mot de passe faible => 400
+    const weakSetup = await fetch(`${srv.baseUrl}/auth/setup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        passcode: 'Audit-Sec-Pass-2026',
-        setupToken: 'test-bootstrap-token-secure-2026',
-      }),
+      body: JSON.stringify({ username: 'eyram', password: 'court' }),
     });
-    assert.equal(bootRes.status, 200);
-    const bootJson = (await bootRes.json()) as { token: string };
+    assert.equal(weakSetup.status, 400);
+
+    // 2c. Initialisation locale valide -> jeton Bearer
+    const bootRes = await fetch(`${srv.baseUrl}/auth/setup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'eyram', password: 'Audit-Sec-Pass-2026' }),
+    });
+    assert.equal(bootRes.status, 201);
+    const bootJson = (await bootRes.json()) as { token: string; status: { user?: { username: string } } };
     assert.ok(bootJson.token);
+    assert.equal(bootJson.status.user?.username, 'eyram');
+
+    // 2d. Une seconde initialisation est définitivement refusée (409)
+    const secondSetup = await fetch(`${srv.baseUrl}/auth/setup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'intrus', password: 'Autre-Pass-Sec-2026!' }),
+    });
+    assert.equal(secondSetup.status, 409);
     const authHeaders = {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${bootJson.token}`,
@@ -387,7 +397,7 @@ test('Les routes privées GET/mutations exigent un jeton Bearer (401 sinon), boo
       const loginAttempt = await fetch(`${srv.baseUrl}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ passcode: 'wrong-passcode-123' }),
+        body: JSON.stringify({ username: 'eyram', password: 'wrong-passcode-123' }),
       });
       if (loginAttempt.status === 429) {
         hit429 = true;
@@ -398,9 +408,6 @@ test('Les routes privées GET/mutations exigent un jeton Bearer (401 sinon), boo
   } finally {
     await srv.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
-    if (prevPass !== undefined) process.env.ADMIN_PASSCODE = prevPass;
-    if (prevSetup === undefined) delete process.env.BOOTSTRAP_SETUP_TOKEN;
-    else process.env.BOOTSTRAP_SETUP_TOKEN = prevSetup;
     if (prevNewsKey === undefined) delete process.env.NEWS_API_KEY;
     else process.env.NEWS_API_KEY = prevNewsKey;
   }

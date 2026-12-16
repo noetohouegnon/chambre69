@@ -19,7 +19,7 @@ export class FinnhubAdapter {
 
   constructor(
     quotaGuard: MarketQuotaGuard = defaultMarketQuotaGuard,
-    fetchImpl: typeof fetch = fetch
+    fetchImpl: typeof fetch = (input, init) => globalThis.fetch(input, init)
   ) {
     this.quotaGuard = quotaGuard;
     this.fetchImpl = fetchImpl;

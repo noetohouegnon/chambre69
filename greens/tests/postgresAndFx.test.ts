@@ -21,6 +21,7 @@ function makeSharedPgEngine(options?: {
   const queries: string[] = [];
   let rollbacks = 0;
   let claimedPasscodeHash: string | null = null;
+  let claimedUsername: string | null = null;
   let sessionVersion = 1;
   let revokedBeforeEpoch = 0;
   const revokedJtis = new Map<string, string>();
@@ -165,13 +166,27 @@ function makeSharedPgEngine(options?: {
           claimedPasscodeHash = prev;
         });
         claimedPasscodeHash = String(values[0]);
+        claimedUsername = String(values[1]);
+        return { rows: [{ id: 1 }], rowCount: 1 } as unknown as QueryResult<R>;
+      }
+
+      if (normalized.includes('UPDATE auth_credentials')) {
+        if (claimedPasscodeHash === null || claimedPasscodeHash !== String(values[2])) {
+          return { rows: [], rowCount: 0 } as unknown as QueryResult<R>;
+        }
+        const prev = claimedPasscodeHash;
+        txUndo.push(() => {
+          claimedPasscodeHash = prev;
+        });
+        claimedPasscodeHash = String(values[0]);
+        claimedUsername = String(values[1]);
         return { rows: [{ id: 1 }], rowCount: 1 } as unknown as QueryResult<R>;
       }
 
       if (normalized.includes('FROM auth_credentials')) {
         return {
           rows: claimedPasscodeHash
-            ? [{ passcode_hash: claimedPasscodeHash, claimed_at: new Date().toISOString() }]
+            ? [{ passcode_hash: claimedPasscodeHash, admin_username: claimedUsername, claimed_at: new Date().toISOString() }]
             : [],
           rowCount: claimedPasscodeHash ? 1 : 0,
         } as unknown as QueryResult<R>;
@@ -573,9 +588,16 @@ test('PostgresPersistenceAdapter vérifie la connexion, exécute les transaction
   assert.ok(engine.queries.includes('BEGIN'));
   assert.ok(engine.queries.includes('COMMIT'));
 
-  // Bootstrap multi-instances atomique : 1er succès, 2e rejeté
-  assert.equal(await adapter.claimPasscodeHashIfUnset('hash-1', new Date().toISOString()), true);
-  assert.equal(await adapter.claimPasscodeHashIfUnset('hash-2', new Date().toISOString()), false);
+  // Création admin multi-instances atomique : 1er succès, 2e rejeté
+  assert.equal(await adapter.claimAdminCredentialIfUnset('eyram', 'hash-1', new Date().toISOString()), true);
+  assert.equal(await adapter.claimAdminCredentialIfUnset('intrus', 'hash-2', new Date().toISOString()), false);
+  const authAfterClaim = await adapter.getAuthState();
+  assert.equal(authAfterClaim.adminUsername, 'eyram');
+  assert.equal(authAfterClaim.claimedPasscodeHash, 'hash-1');
+  // Compare-and-swap du mot de passe : refus si l'ancien hash ne correspond pas
+  assert.equal(await adapter.updateAdminPasswordHash('mauvais', 'hash-3', 'eyram'), false);
+  assert.equal(await adapter.updateAdminPasswordHash('hash-1', 'hash-3', 'eyram'), true);
+  assert.equal((await adapter.getAuthState()).claimedPasscodeHash, 'hash-3');
 
   // Révocation et session versioning
   await adapter.revokeToken('jti-abc', new Date(Date.now() + 60_000).toISOString());

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Globe2, Lock, Save, Server, XCircle } from 'lucide-react';
+import { AdminAccountPanel } from './AdminAccountPanel.tsx';
 import type {
   AnalysisHorizon,
   AppSettings,
@@ -16,6 +17,8 @@ interface SettingsViewProps {
   authenticated?: boolean;
   sessionVersion?: number;
   onLogoutAll?: () => Promise<void>;
+  username?: string;
+  onChangePassword?: (currentPassword: string, newPassword: string) => Promise<void>;
   onSaveSettings: (patch: Partial<AppSettings>) => Promise<void>;
 }
 
@@ -39,6 +42,8 @@ export function SettingsView({
   authenticated,
   sessionVersion,
   onLogoutAll,
+  username,
+  onChangePassword,
   onSaveSettings,
 }: SettingsViewProps) {
   const [form, setForm] = useState<AppSettings | null>(null);
@@ -131,6 +136,10 @@ export function SettingsView({
           </button>
         )}
       </div>
+
+      {authenticated && onChangePassword && (
+        <AdminAccountPanel username={username} onChangePassword={onChangePassword} />
+      )}
 
       <section className="rounded-xl bg-white border border-slate-200/90 overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">

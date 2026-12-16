@@ -57,8 +57,12 @@ export interface RevokedTokenEntry {
 }
 
 export interface PersistedAuthState {
+  /** Hash Argon2id du mot de passe administrateur (ou ancien hash scrypt). */
   claimedPasscodeHash?: string;
+  /** Identifiant administrateur (absent pour un ancien code opérateur). */
+  adminUsername?: string;
   claimedAt?: string;
+  passwordUpdatedAt?: string;
   sessionVersion: number;
   revokedBeforeEpoch: number;
   revokedTokens: RevokedTokenEntry[];
@@ -154,7 +158,8 @@ export interface PersistenceAdapter {
   updateSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
 
   getAuthState(): Promise<PersistedAuthState>;
-  claimPasscodeHashIfUnset(hash: string, claimedAt: string): Promise<boolean>;
+  claimAdminCredentialIfUnset(username: string, hash: string, claimedAt: string): Promise<boolean>;
+  updateAdminPasswordHash(expectedHash: string, newHash: string, username: string): Promise<boolean>;
   revokeToken(jti: string, expiresAtIso: string): Promise<void>;
   revokeAllSessions(newVersion: number, revokedBeforeEpoch: number): Promise<number>;
 
@@ -373,14 +378,30 @@ export class JsonFilePersistenceAdapter implements PersistenceAdapter {
     });
   }
 
-  async claimPasscodeHashIfUnset(hash: string, claimedAt: string): Promise<boolean> {
+  async claimAdminCredentialIfUnset(username: string, hash: string, claimedAt: string): Promise<boolean> {
     return this.withLock(() => {
       const current = this.loadSync();
       if (current.auth.claimedPasscodeHash) {
         return false;
       }
       current.auth.claimedPasscodeHash = hash;
+      current.auth.adminUsername = username;
       current.auth.claimedAt = claimedAt;
+      current.auth.passwordUpdatedAt = claimedAt;
+      this.saveSync(current);
+      return true;
+    });
+  }
+
+  async updateAdminPasswordHash(expectedHash: string, newHash: string, username: string): Promise<boolean> {
+    return this.withLock(() => {
+      const current = this.loadSync();
+      if (!current.auth.claimedPasscodeHash || current.auth.claimedPasscodeHash !== expectedHash) {
+        return false;
+      }
+      current.auth.claimedPasscodeHash = newHash;
+      current.auth.adminUsername = username;
+      current.auth.passwordUpdatedAt = new Date().toISOString();
       this.saveSync(current);
       return true;
     });

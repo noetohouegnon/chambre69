@@ -560,10 +560,8 @@ test('10. [SIMULATION / MOCK] Moteur de validation détecte prix négatifs, four
 
 // 11. GreensGeminiCollaborator & POST /api/ai/analyze HTTP 422 DATA_VALIDATION_FAILED
 test('11. [SIMULATION / MOCK] GreensGeminiCollaborator et POST /api/ai/analyze bloquent (HTTP 422) si les données marché sont REJECTED', async () => {
-  const prevSetup = process.env.BOOTSTRAP_SETUP_TOKEN;
   const prevPass = process.env.ADMIN_PASSCODE;
   delete process.env.ADMIN_PASSCODE;
-  process.env.BOOTSTRAP_SETUP_TOKEN = 'test-setup-token-greens-2026';
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'greens-validation-block-'));
   const store = new AppStore(new JsonFilePersistenceAdapter(path.join(tmpDir, 'store.json')));
@@ -644,15 +642,12 @@ test('11. [SIMULATION / MOCK] GreensGeminiCollaborator et POST /api/ai/analyze b
   const srv = await startTestServer(router);
 
   try {
-    const bootRes = await fetch(`${srv.baseUrl}/auth/bootstrap`, {
+    const bootRes = await fetch(`${srv.baseUrl}/auth/setup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        passcode: 'Vault92!Kite#2026',
-        setupToken: 'test-setup-token-greens-2026',
-      }),
+      body: JSON.stringify({ username: 'ops-test', password: 'Vault92!Kite#2026' }),
     });
-    assert.equal(bootRes.status, 200);
+    assert.equal(bootRes.status, 201);
     const bootJson = (await bootRes.json()) as { token: string };
 
     const analyzeRes = await fetch(`${srv.baseUrl}/ai/analyze`, {
@@ -669,8 +664,6 @@ test('11. [SIMULATION / MOCK] GreensGeminiCollaborator et POST /api/ai/analyze b
   } finally {
     await srv.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
-    if (prevSetup === undefined) delete process.env.BOOTSTRAP_SETUP_TOKEN;
-    else process.env.BOOTSTRAP_SETUP_TOKEN = prevSetup;
     if (prevPass !== undefined) process.env.ADMIN_PASSCODE = prevPass;
   }
 });
@@ -814,10 +807,8 @@ test('14. [SIMULATION / MOCK] Persistance JSON des comparaisons TradingView et p
 
 // 15. Protected TradingView comparison API endpoints
 test('15. [SIMULATION / MOCK] Routes /api/comparisons/tradingview protégées (401 sans jeton, 400 invalide, CRUD complet authentifié)', async () => {
-  const prevSetup = process.env.BOOTSTRAP_SETUP_TOKEN;
   const prevPass = process.env.ADMIN_PASSCODE;
   delete process.env.ADMIN_PASSCODE;
-  process.env.BOOTSTRAP_SETUP_TOKEN = 'test-tv-route-token-2026';
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'greens-tv-api-'));
   const store = new AppStore(new JsonFilePersistenceAdapter(path.join(tmpDir, 'store.json')));
@@ -835,15 +826,12 @@ test('15. [SIMULATION / MOCK] Routes /api/comparisons/tradingview protégées (4
     });
     assert.equal(unauthPost.status, 401);
 
-    const boot = await fetch(`${srv.baseUrl}/auth/bootstrap`, {
+    const boot = await fetch(`${srv.baseUrl}/auth/setup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        passcode: 'Vault92!Kite#2026',
-        setupToken: 'test-tv-route-token-2026',
-      }),
+      body: JSON.stringify({ username: 'ops-test', password: 'Vault92!Kite#2026' }),
     });
-    assert.equal(boot.status, 200);
+    assert.equal(boot.status, 201);
     const { token } = (await boot.json()) as { token: string };
 
     const invalidPost = await fetch(`${srv.baseUrl}/comparisons/tradingview`, {
@@ -892,18 +880,14 @@ test('15. [SIMULATION / MOCK] Routes /api/comparisons/tradingview protégées (4
   } finally {
     await srv.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
-    if (prevSetup === undefined) delete process.env.BOOTSTRAP_SETUP_TOKEN;
-    else process.env.BOOTSTRAP_SETUP_TOKEN = prevSetup;
     if (prevPass !== undefined) process.env.ADMIN_PASSCODE = prevPass;
   }
 });
 
 // 16. Rate limits on comparison mutations & zero secret leak
 test('16. [SIMULATION / MOCK] Rate limit mutation appliqué sur POST /api/comparisons/tradingview et aucune fuite de secret', async () => {
-  const prevSetup = process.env.BOOTSTRAP_SETUP_TOKEN;
   const prevPass = process.env.ADMIN_PASSCODE;
   delete process.env.ADMIN_PASSCODE;
-  process.env.BOOTSTRAP_SETUP_TOKEN = 'test-tv-ratelimit-token-2026';
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'greens-tv-rl-'));
   const store = new AppStore(new JsonFilePersistenceAdapter(path.join(tmpDir, 'store.json')));
@@ -911,15 +895,12 @@ test('16. [SIMULATION / MOCK] Rate limit mutation appliqué sur POST /api/compar
   const srv = await startTestServer(createApiRouter({ store, authService }));
 
   try {
-    const boot = await fetch(`${srv.baseUrl}/auth/bootstrap`, {
+    const boot = await fetch(`${srv.baseUrl}/auth/setup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        passcode: 'Vault92!Kite#2026',
-        setupToken: 'test-tv-ratelimit-token-2026',
-      }),
+      body: JSON.stringify({ username: 'ops-test', password: 'Vault92!Kite#2026' }),
     });
-    assert.equal(boot.status, 200);
+    assert.equal(boot.status, 201);
     const { token } = (await boot.json()) as { token: string };
 
     const validBody = JSON.stringify({
@@ -960,8 +941,6 @@ test('16. [SIMULATION / MOCK] Rate limit mutation appliqué sur POST /api/compar
   } finally {
     await srv.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
-    if (prevSetup === undefined) delete process.env.BOOTSTRAP_SETUP_TOKEN;
-    else process.env.BOOTSTRAP_SETUP_TOKEN = prevSetup;
     if (prevPass !== undefined) process.env.ADMIN_PASSCODE = prevPass;
   }
 });

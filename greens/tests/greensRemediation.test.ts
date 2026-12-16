@@ -20,7 +20,6 @@ import {
 } from '../src/server/services/ai/promptSecurity.ts';
 import {
   AuthService,
-  validateBootstrapSetupTokenStrength,
 } from '../src/server/services/auth/authService.ts';
 import { LiveExchangeRateProvider } from '../src/server/services/fx/currencyConverter.ts';
 import { reconcilePortfolioCashAndLedger } from '../src/server/services/storage/appStore.ts';
@@ -142,35 +141,25 @@ test('Proxy & CSRF Same-Origin : parseTrustProxyHops vaut 0 par défaut et isSam
   }
 });
 
-test('AuthService : scrypt async v2, rejet JWT malformé / claims supplémentaires, et validateBootstrapSetupTokenStrength', async () => {
+test('AuthService : hash Argon2id, rejet JWT malformé / claims supplémentaires', async () => {
   const prevNodeEnv = process.env.NODE_ENV;
-  const prevPass = process.env.ADMIN_PASSCODE;
   const prevSecret = process.env.SESSION_SECRET;
-  const prevBoot = process.env.BOOTSTRAP_SETUP_TOKEN;
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'greens-jwt-'));
 
   try {
-    process.env.NODE_ENV = 'production';
-    delete process.env.ADMIN_PASSCODE;
-    process.env.SESSION_SECRET = '9f8e7d6c5b4a39281716151413121110!ProdKeyTest';
-    process.env.BOOTSTRAP_SETUP_TOKEN = 'greens-setup-token-weak';
-    assert.equal(validateBootstrapSetupTokenStrength('greens-setup-token-weak', true).ok, false);
-    assert.equal(validateBootstrapSetupTokenStrength('short', true).ok, false);
-    assert.equal(validateBootstrapSetupTokenStrength('X9#mK2$pL7!qR4vZ', true).ok, true);
-
     process.env.NODE_ENV = 'test';
-    process.env.BOOTSTRAP_SETUP_TOKEN = 'X9#mK2$pL7!qR4vZ';
+    process.env.SESSION_SECRET = '9f8e7d6c5b4a39281716151413121110!ProdKeyTest';
     const { AppStore } = await import('../src/server/services/storage/appStore.ts');
     const adapter = new JsonFilePersistenceAdapter(path.join(tmpDir, 'store.json'));
     const store = new AppStore(adapter);
     const auth = new AuthService(store);
 
-    const boot = await auth.bootstrapPasscode('Ops-Afrique-2026!', 'X9#mK2$pL7!qR4vZ');
+    const boot = await auth.createInitialAdmin('ops-afrique', 'Ops-Brvm-2026!x', 'cli');
     assert.equal(boot.ok, true);
     if (!boot.ok) return;
 
     const stored = await adapter.getAuthState();
-    assert.ok(stored.claimedPasscodeHash?.startsWith('v2:'), 'Le hachage scrypt doit utiliser v2:');
+    assert.ok(stored.claimedPasscodeHash?.startsWith('$argon2id$'), 'Le hachage doit être Argon2id');
     assert.ok(await auth.verifyToken(boot.token));
 
     // Forge JWT valide HMAC mais avec claim supplémentaire interdit -> rejet strict
@@ -185,7 +174,7 @@ test('AuthService : scrypt async v2, rejet JWT malformé / claims supplémentair
 
     const nowSec = Math.floor(Date.now() / 1000);
     const badExtraClaim = signPayload({
-      sub: 'greens-admin',
+      sub: 'admin',
       role: 'admin',
       jti: crypto.randomBytes(12).toString('hex'),
       ver: 1,
@@ -197,7 +186,7 @@ test('AuthService : scrypt async v2, rejet JWT malformé / claims supplémentair
 
     // jti non hex 24 car. -> rejeté
     const badJti = signPayload({
-      sub: 'greens-admin',
+      sub: 'admin',
       role: 'admin',
       jti: 'bad-jti',
       ver: 1,
@@ -208,7 +197,7 @@ test('AuthService : scrypt async v2, rejet JWT malformé / claims supplémentair
 
     // exp - iat > TTL -> rejeté
     const badTtl = signPayload({
-      sub: 'greens-admin',
+      sub: 'admin',
       role: 'admin',
       jti: crypto.randomBytes(12).toString('hex'),
       ver: 1,
@@ -220,12 +209,8 @@ test('AuthService : scrypt async v2, rejet JWT malformé / claims supplémentair
     fs.rmSync(tmpDir, { recursive: true, force: true });
     if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
     else process.env.NODE_ENV = prevNodeEnv;
-    if (prevPass === undefined) delete process.env.ADMIN_PASSCODE;
-    else process.env.ADMIN_PASSCODE = prevPass;
     if (prevSecret === undefined) delete process.env.SESSION_SECRET;
     else process.env.SESSION_SECRET = prevSecret;
-    if (prevBoot === undefined) delete process.env.BOOTSTRAP_SETUP_TOKEN;
-    else process.env.BOOTSTRAP_SETUP_TOKEN = prevBoot;
   }
 });
 

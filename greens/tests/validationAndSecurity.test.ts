@@ -14,13 +14,14 @@ import {
   validateAnalyzeBody,
   validateForecastEvaluationBody,
   validateOrderBody,
-  validatePasscodeBody,
+  validateChangePasswordBody,
+  validateCredentialsBody,
   validateSettingsPatch,
 } from '../src/server/middleware/validation.ts';
 import {
   AuthConfigurationError,
   AuthService,
-  validateAdminPasscodeStrength,
+  evaluatePasswordStrength,
   validateSessionSecretStrength,
 } from '../src/server/services/auth/authService.ts';
 import { AppStore, createInitialStore } from '../src/server/services/storage/appStore.ts';
@@ -51,11 +52,16 @@ test('Les validateurs API rejettent les entrées invalides et acceptent les char
   assert.equal(validateSettingsPatch({ marketProviderMode: 'invalid' }).ok, false);
   assert.equal(validateSettingsPatch({ cacheTtlSeconds: 120 }).ok, true);
 
-  assert.equal(validatePasscodeBody({ passcode: '123' }).ok, false);
+  assert.equal(validateCredentialsBody({ username: 'ey', password: 'x' }).ok, false);
+  assert.equal(validateCredentialsBody({ username: 'eyram', password: 'x'.repeat(129) }).ok, false);
   assert.equal(
-    validatePasscodeBody({ passcode: 'secret-pass-2026', setupToken: 'tok-init-01' }).ok,
-    true
+    validateCredentialsBody({ username: 'eyram', password: 'secret', setupToken: 'tok' }).ok,
+    false,
+    'aucun champ jeton de secours accepté'
   );
+  assert.equal(validateCredentialsBody({ username: 'eyram', password: 'Secret-Pass-2026' }).ok, true);
+  assert.equal(validateChangePasswordBody({ currentPassword: 'a', newPassword: 'b' }).ok, true);
+  assert.equal(validateChangePasswordBody({ currentPassword: 'a' }).ok, false);
 
   assert.equal(validateForecastEvaluationBody({ observedPrice: 0 }).ok, false);
   assert.equal(
@@ -89,113 +95,44 @@ test('AuthService exige un SESSION_SECRET fort en production sans jamais génér
   assert.ok(valid.length >= 32);
 });
 
-test('AuthService refuse tout bootstrap si BOOTSTRAP_SETUP_TOKEN est absent, trop court en prod ou incorrect', async () => {
-  const prevEnvPass = process.env.ADMIN_PASSCODE;
-  const prevSetupToken = process.env.BOOTSTRAP_SETUP_TOKEN;
-  const prevNodeEnv = process.env.NODE_ENV;
-  const prevAllowJson = process.env.ALLOW_LOCAL_JSON_STORE;
-  delete process.env.ADMIN_PASSCODE;
-  delete process.env.BOOTSTRAP_SETUP_TOKEN;
-
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'marketmind-auth-'));
+test('AuthService : création admin unique, connexion, révocation unitaire et globale (logout-all)', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'greens-auth-'));
   try {
-    const storeFile = path.join(tmpDir, 'store.json');
-    const store = new AppStore(new JsonFilePersistenceAdapter(storeFile));
+    const store = new AppStore(new JsonFilePersistenceAdapter(path.join(tmpDir, 'store.json')));
     const auth = new AuthService(store);
 
-    // 1. Hors production sans ADMIN_PASSCODE ni BOOTSTRAP_SETUP_TOKEN => claim unique autorisé sans jeton
-    delete process.env.NODE_ENV;
-    const statusDevUnconfigured = await auth.getAuthStatus();
-    assert.equal(statusDevUnconfigured.requiresSetupToken, false);
-    assert.equal(statusDevUnconfigured.canClaimWithoutToken, true);
-    assert.equal(statusDevUnconfigured.bootstrapConfigured, false);
+    const before = await auth.getAuthStatus();
+    assert.equal(before.adminConfigured, false);
+    assert.equal(before.authenticated, false);
+    assert.equal((await auth.login('eyram', 'Operateur-BRVM-2026!')).ok, false);
 
-    // 2. En production sans BOOTSTRAP_SETUP_TOKEN => refus strict
-    process.env.NODE_ENV = 'production';
-    process.env.ALLOW_LOCAL_JSON_STORE = 'true';
-    const statusProdUnconfigured = await auth.getAuthStatus();
-    assert.equal(statusProdUnconfigured.requiresSetupToken, true);
-    assert.equal(statusProdUnconfigured.canClaimWithoutToken, false);
+    const short = await auth.createInitialAdmin('eyram', 'Court-123', 'cli');
+    assert.equal(short.ok, false);
+    if (!short.ok) assert.equal(short.code, 'WEAK_PASSWORD');
 
-    const noServerToken = await auth.bootstrapPasscode('Operateur-BRVM-2026!', 'n-importe-quoi');
-    assert.equal(noServerToken.ok, false);
-    if (!noServerToken.ok) {
-      assert.equal(noServerToken.code, 'BOOTSTRAP_TOKEN_UNCONFIGURED');
-    }
-
-    // 3. En production, BOOTSTRAP_SETUP_TOKEN < 16 caractères => refus strict
-    process.env.BOOTSTRAP_SETUP_TOKEN = 'short-token';
-    const weakToken = await auth.bootstrapPasscode('Operateur-BRVM-2026!', 'short-token');
-    assert.equal(weakToken.ok, false);
-    if (!weakToken.ok) {
-      assert.equal(weakToken.code, 'BOOTSTRAP_TOKEN_UNCONFIGURED');
-    }
-
-    // 4. Jeton valide côté serveur
-    if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
-    else process.env.NODE_ENV = prevNodeEnv;
-    if (prevAllowJson === undefined) delete process.env.ALLOW_LOCAL_JSON_STORE;
-    else process.env.ALLOW_LOCAL_JSON_STORE = prevAllowJson;
-    process.env.BOOTSTRAP_SETUP_TOKEN = 'setup-init-token-987654';
-
-    const statusReady = await auth.getAuthStatus();
-    assert.equal(statusReady.bootstrapConfigured, true);
-
-    // Bootstrap sans jeton dans le corps => refusé
-    const missingToken = await auth.bootstrapPasscode('Operateur-BRVM-2026!');
-    assert.equal(missingToken.ok, false);
-    if (!missingToken.ok) assert.equal(missingToken.code, 'INVALID_SETUP_TOKEN');
-
-    // Bootstrap avec mauvais jeton => refusé
-    const wrongToken = await auth.bootstrapPasscode('Operateur-BRVM-2026!', 'wrong-token-123');
-    assert.equal(wrongToken.ok, false);
-    if (!wrongToken.ok) assert.equal(wrongToken.code, 'INVALID_SETUP_TOKEN');
-
-    // Bootstrap avec code trop court (< 12 car.) => refusé
-    const shortBoot = await auth.bootstrapPasscode('Court-123', 'setup-init-token-987654');
-    assert.equal(shortBoot.ok, false);
-    if (!shortBoot.ok) assert.equal(shortBoot.code, 'WEAK_PASSCODE');
-
-    // Bootstrap valide
-    const boot = await auth.bootstrapPasscode('Operateur-BRVM-2026!', 'setup-init-token-987654');
+    const boot = await auth.createInitialAdmin('eyram', 'Operateur-BRVM-2026!', 'cli');
     assert.equal(boot.ok, true);
-    if (!boot.ok) throw new Error('Bootstrap attendu valide');
-
-    // Un second bootstrap doit échouer
-    const secondBoot = await auth.bootstrapPasscode('Autre-Code-Sec-2026!', 'setup-init-token-987654');
-    assert.equal(secondBoot.ok, false);
-    if (!secondBoot.ok) assert.equal(secondBoot.code, 'ALREADY_INITIALIZED');
+    if (!boot.ok) throw new Error('Création attendue valide');
 
     const status = await auth.getAuthStatus(boot.token);
     assert.equal(status.authenticated, true);
-    assert.equal(status.needsBootstrap, false);
-    assert.equal(status.authMode, 'claimed_hash');
+    assert.equal(status.adminConfigured, true);
+    assert.equal(status.user?.username, 'eyram');
 
-    const badLogin = await auth.login('mauvais-code-long');
-    assert.equal(badLogin.ok, false);
-
-    const okLogin = await auth.login('Operateur-BRVM-2026!');
+    assert.equal((await auth.login('eyram', 'mauvais-code-long')).ok, false);
+    const okLogin = await auth.login('eyram', 'Operateur-BRVM-2026!');
     assert.equal(okLogin.ok, true);
     if (!okLogin.ok) throw new Error('Login attendu valide');
 
-    // Révocation unitaire persistée
     await auth.revokeToken(boot.token);
     assert.equal(await auth.verifyToken(boot.token), null);
 
-    // Révocation globale (logout-all)
     assert.ok(await auth.verifyToken(okLogin.token));
     const newVersion = await auth.revokeAllSessions();
     assert.equal(newVersion, 2);
     assert.equal(await auth.verifyToken(okLogin.token), null);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
-    if (prevEnvPass !== undefined) process.env.ADMIN_PASSCODE = prevEnvPass;
-    if (prevSetupToken === undefined) delete process.env.BOOTSTRAP_SETUP_TOKEN;
-    else process.env.BOOTSTRAP_SETUP_TOKEN = prevSetupToken;
-    if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
-    else process.env.NODE_ENV = prevNodeEnv;
-    if (prevAllowJson === undefined) delete process.env.ALLOW_LOCAL_JSON_STORE;
-    else process.env.ALLOW_LOCAL_JSON_STORE = prevAllowJson;
   }
 });
 
@@ -479,97 +416,30 @@ test('loadEnvFiles et verifyServerEnvBeforeBoot respectent la priorité process.
   }
 });
 
-test('AuthService valide la robustesse de ADMIN_PASSCODE au démarrage et en production sans jamais exposer le secret', async () => {
-  const prevPass = process.env.ADMIN_PASSCODE;
-  const prevSession = process.env.SESSION_SECRET;
-  const prevNodeEnv = process.env.NODE_ENV;
-  const prevLocal = process.env.ALLOW_LOCAL_JSON_STORE;
-  const prevDb = process.env.DATABASE_URL;
-
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'greens-admin-pass-'));
-  try {
-    // 1. Absence ou chaîne vide autorisée (repli vers bootstrap)
-    assert.equal(validateAdminPasscodeStrength(undefined), undefined);
-    assert.equal(validateAdminPasscodeStrength('   '), undefined);
-
-    // 2. Codes faibles, trop courts, répétitifs ou prévisibles refusés sans jamais fuiter le secret
-    const weakCandidates = [
-      '1234',
-      'Court-123!',
-      'aaaaaaaaaaaa',
-      'abcdefghijkl',
-      '123456789012',
-      'Abcdefghijkl',
-      'Password2026!',
-      'AdminSecure2026!',
-      'MarketMind2026!',
-      'GreensAdmin2026!',
-      'Xy9999Zz8888!',
-      'azerty123456!',
-      'motdepasse2026!',
-    ];
-
-    for (const weak of weakCandidates) {
-      assert.throws(
-        () => validateAdminPasscodeStrength(weak),
-        (err: unknown) =>
-          err instanceof AuthConfigurationError && !err.message.includes(weak),
-        `ADMIN_PASSCODE faible aurait dû être refusé sans fuite : ${weak}`
-      );
-    }
-
-    // 3. Codes valides acceptés
-    for (const strong of [
-      'Ops-Brvm-Jse-2026!',
-      'Virements-Securises-Afrique-2026',
-      'Xy9#Pq2!Lm8$Rt4',
-    ]) {
-      assert.equal(validateAdminPasscodeStrength(strong), strong);
-    }
-
-    // 4. Démarrage en production avec ADMIN_PASSCODE faible -> refus immédiat via bootstrapRuntimeServices
-    delete process.env.DATABASE_URL;
-    process.env.NODE_ENV = 'production';
-    process.env.ALLOW_LOCAL_JSON_STORE = 'true';
-    process.env.SESSION_SECRET = '9f8e7d6c5b4a39281716151413121110!ProdSecKey';
-    process.env.ADMIN_PASSCODE = 'admin12345678';
-
-    const { bootstrapRuntimeServices } = await import('../server.ts');
-    await assert.rejects(
-      () => bootstrapRuntimeServices(tmpDir),
-      (err: unknown) =>
-        err instanceof AuthConfigurationError && !err.message.includes('admin12345678')
-    );
-
-    // 5. Démarrage en production avec ADMIN_PASSCODE robuste -> succès et connexion fonctionnelle
-    process.env.ADMIN_PASSCODE = 'Ops-Brvm-Jse-2026!';
-    const booted = await bootstrapRuntimeServices(tmpDir);
-    const status = await booted.authService.getAuthStatus();
-    assert.equal(status.authMode, 'env_passcode');
-    assert.equal(status.needsBootstrap, false);
-
-    const badLogin = await booted.authService.login('Mauvais-Code-Robuste-2026!');
-    assert.equal(badLogin.ok, false);
-
-    const okLogin = await booted.authService.login('Ops-Brvm-Jse-2026!');
-    assert.equal(okLogin.ok, true);
-    if (okLogin.ok) {
-      const verified = await booted.authService.verifyToken(okLogin.token);
-      assert.equal(verified?.role, 'admin');
-    }
-    await booted.store.close();
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-    if (prevPass === undefined) delete process.env.ADMIN_PASSCODE;
-    else process.env.ADMIN_PASSCODE = prevPass;
-    if (prevSession === undefined) delete process.env.SESSION_SECRET;
-    else process.env.SESSION_SECRET = prevSession;
-    if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
-    else process.env.NODE_ENV = prevNodeEnv;
-    if (prevLocal === undefined) delete process.env.ALLOW_LOCAL_JSON_STORE;
-    else process.env.ALLOW_LOCAL_JSON_STORE = prevLocal;
-    if (prevDb === undefined) delete process.env.DATABASE_URL;
-    else process.env.DATABASE_URL = prevDb;
+test('evaluatePasswordStrength refuse les mots de passe faibles sans jamais les recopier dans le message', () => {
+  const weakCandidates = [
+    '1234',
+    'Court-123!',
+    'aaaaaaaaaaaa',
+    'abcdefghijkl',
+    '123456789012',
+    'Abcdefghijkl',
+    'Password2026!',
+    'AdminSecure2026!',
+    'MarketMind2026!',
+    'GreensAdmin2026!',
+    'Xy9999Zz8888!',
+    'azerty123456!',
+    'motdepasse2026!',
+  ];
+  for (const weak of weakCandidates) {
+    const verdict = evaluatePasswordStrength(weak);
+    assert.equal(verdict.ok, false, `mot de passe faible accepté : ${weak}`);
+    if (!verdict.ok) assert.ok(!verdict.error.includes(weak));
+  }
+  assert.equal(evaluatePasswordStrength('Eyram-Brvm-2026!', 'eyram').ok, false, 'contient l’identifiant');
+  for (const strong of ['Ops-Brvm-Jse-2026!', 'Virements-Securises-Afrique-2026', 'Xy9#Pq2!Lm8$Rt4']) {
+    assert.equal(evaluatePasswordStrength(strong, 'eyram').ok, true, strong);
   }
 });
 

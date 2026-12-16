@@ -103,15 +103,38 @@ export class AppStore {
     return this.adapter.getInfo();
   }
 
-  async getClaimedPasscodeHash(): Promise<string | undefined> {
+  async getAdminCredential(): Promise<{ username?: string; hash: string } | null> {
     await this.init();
     const auth = await this.adapter.getAuthState();
-    return auth.claimedPasscodeHash;
+    if (!auth.claimedPasscodeHash) return null;
+    return {
+      hash: auth.claimedPasscodeHash,
+      ...(auth.adminUsername ? { username: auth.adminUsername } : {}),
+    };
   }
 
-  async claimPasscodeHashIfUnset(hash: string, claimedAt: string): Promise<boolean> {
+  /** Insertion atomique : ne réussit que si aucun administrateur n'existe. */
+  async claimAdminCredentialIfUnset(username: string, hash: string, claimedAt: string): Promise<boolean> {
     await this.init();
-    return this.adapter.claimPasscodeHashIfUnset(hash, claimedAt);
+    return this.adapter.claimAdminCredentialIfUnset(username, hash, claimedAt);
+  }
+
+  /**
+   * Remplace le hash du mot de passe administrateur (compare-and-swap sur l'ancien hash).
+   * Si `revokeSessions` est vrai, toutes les sessions existantes sont révoquées.
+   */
+  async updateAdminPasswordHash(
+    expectedHash: string,
+    newHash: string,
+    username: string,
+    revokeSessions: boolean
+  ): Promise<boolean> {
+    await this.init();
+    const updated = await this.adapter.updateAdminPasswordHash(expectedHash, newHash, username);
+    if (updated && revokeSessions) {
+      await this.revokeAllSessions();
+    }
+    return updated;
   }
 
   async getSessionControl(): Promise<{

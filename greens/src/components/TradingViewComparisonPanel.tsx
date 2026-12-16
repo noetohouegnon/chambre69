@@ -552,7 +552,7 @@ export function TradingViewComparisonPanel({
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-[#103025] hover:bg-[#164233] text-white whitespace-nowrap shrink-0"
           >
             <Lock className="w-3.5 h-3.5 text-[#C9F270]" />
-            {needsBootstrap ? 'Initialiser l’accès opérateur' : 'Déverrouiller la session'}
+            {needsBootstrap ? 'Créer le compte administrateur' : 'Se connecter'}
           </button>
         </section>
       )}

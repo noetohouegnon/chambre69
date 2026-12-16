@@ -93,9 +93,7 @@ function looksLikeApiSecret(value: string): boolean {
   const envSecrets = [
     process.env.GEMINI_API_KEY,
     process.env.MY_GEMINI_API_KEY,
-    process.env.BOOTSTRAP_SETUP_TOKEN,
     process.env.SESSION_SECRET,
-    process.env.ADMIN_PASSCODE,
   ]
     .map((v) => v?.trim())
     .filter((v): v is string => Boolean(v && v.length >= 6 && v !== 'MY_GEMINI_API_KEY'));

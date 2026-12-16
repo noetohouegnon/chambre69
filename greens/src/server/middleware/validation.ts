@@ -540,26 +540,46 @@ export function validateImportCsvBody(body: unknown):
   };
 }
 
-export function validatePasscodeBody(
+export function validateCredentialsBody(
   body: unknown
-): { ok: true; data: { passcode: string; setupToken?: string } } | { ok: false; error: string } {
-  if (!body || typeof body !== 'object') {
+): { ok: true; data: { username: string; password: string } } | { ok: false; error: string } {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
     return { ok: false, error: 'Corps de requête invalide.' };
   }
   const obj = body as Record<string, unknown>;
-  const passcode = obj.passcode;
-  if (typeof passcode !== 'string' || passcode.trim().length < 4 || passcode.length > 128) {
-    return { ok: false, error: 'Code d’accès invalide.' };
+  const allowed = new Set(['username', 'password']);
+  if (Object.keys(obj).some((k) => !allowed.has(k))) {
+    return { ok: false, error: 'Champs non autorisés dans la requête.' };
   }
-  let setupToken: string | undefined;
-  if (obj.setupToken !== undefined && obj.setupToken !== null) {
-    if (typeof obj.setupToken !== 'string' || obj.setupToken.length > 256) {
-      return { ok: false, error: 'Jeton d’initialisation invalide.' };
-    }
-    const trimmed = obj.setupToken.trim();
-    if (trimmed.length > 0) setupToken = trimmed;
+  const { username, password } = obj;
+  if (typeof username !== 'string' || username.trim().length < 3 || username.length > 32) {
+    return { ok: false, error: 'Identifiant invalide (3 à 32 caractères).' };
   }
-  return { ok: true, data: { passcode, ...(setupToken ? { setupToken } : {}) } };
+  if (typeof password !== 'string' || password.length < 1 || password.length > 128) {
+    return { ok: false, error: 'Mot de passe invalide (128 caractères maximum).' };
+  }
+  return { ok: true, data: { username: username.trim(), password } };
+}
+
+export function validateChangePasswordBody(
+  body: unknown
+): { ok: true; data: { currentPassword: string; newPassword: string } } | { ok: false; error: string } {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { ok: false, error: 'Corps de requête invalide.' };
+  }
+  const obj = body as Record<string, unknown>;
+  const allowed = new Set(['currentPassword', 'newPassword']);
+  if (Object.keys(obj).some((k) => !allowed.has(k))) {
+    return { ok: false, error: 'Champs non autorisés dans la requête.' };
+  }
+  const { currentPassword, newPassword } = obj;
+  if (typeof currentPassword !== 'string' || currentPassword.length < 1 || currentPassword.length > 128) {
+    return { ok: false, error: 'Mot de passe actuel invalide.' };
+  }
+  if (typeof newPassword !== 'string' || newPassword.length < 1 || newPassword.length > 128) {
+    return { ok: false, error: 'Nouveau mot de passe invalide (128 caractères maximum).' };
+  }
+  return { ok: true, data: { currentPassword, newPassword } };
 }
 
 export function validateForecastEvaluationBody(

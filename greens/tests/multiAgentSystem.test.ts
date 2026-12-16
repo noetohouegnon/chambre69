@@ -22,6 +22,7 @@ import type { AIAnalysisContext } from '../src/server/services/ai/types.ts';
 import { AuthService } from '../src/server/services/auth/authService.ts';
 import { AppStore } from '../src/server/services/storage/appStore.ts';
 import { JsonFilePersistenceAdapter } from '../src/server/services/storage/persistenceAdapter.ts';
+import { provisionTestAdmin, TEST_ADMIN_LOGIN_BODY } from './helpers/testAdmin.ts';
 
 function buildOhlcvSeries(
   count: number,
@@ -418,6 +419,7 @@ test('POST /api/ai/analyze orchestre et persiste collaborativeReport 2 agents / 
   const store = new AppStore(new JsonFilePersistenceAdapter(path.join(tmpDir, 'store.json')));
   await store.init();
   const authService = new AuthService(store);
+  await provisionTestAdmin(authService);
   const datasetStore = new ImportedDatasetStore(':memory:');
   const guard = new CostGuard({ budgetFcfa: 0 });
   const collaborator = new GreensGeminiCollaborator({
@@ -452,7 +454,7 @@ test('POST /api/ai/analyze orchestre et persiste collaborativeReport 2 agents / 
     const loginRes = await fetch(`${baseUrl}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ passcode: process.env.ADMIN_PASSCODE }),
+      body: TEST_ADMIN_LOGIN_BODY,
     });
     assert.equal(loginRes.status, 200);
     const { token } = (await loginRes.json()) as { token: string };

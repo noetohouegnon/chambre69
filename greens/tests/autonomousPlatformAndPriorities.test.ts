@@ -56,6 +56,7 @@ import {
   detectAnomaliesForAssets,
   MarketSurveillanceService,
 } from '../src/server/services/surveillance/marketSurveillanceService.ts';
+import { provisionTestAdmin, TEST_ADMIN_LOGIN_BODY } from './helpers/testAdmin.ts';
 
 async function withEnv<T>(
   overrides: Record<string, string | undefined>,
@@ -242,108 +243,146 @@ function buildGeminiJsonPayload(withRoles = false): string {
   });
 }
 
-test('P1 Auth : ADMIN_PASSCODE prioritaire, claim unique sans jeton hors prod, refus en prod et persistance après redémarrage', async () => {
+test('P1 Auth : premier admin local unique (Argon2id), refus distant/proxy, persistance, changement de mot de passe et révocation', async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'greens-p1-auth-'));
   const storePath = path.join(tmpDir, 'store.json');
   const sessionSecret = crypto.randomBytes(32).toString('hex');
+  const local = { remoteAddress: '127.0.0.1', hasForwardingHeaders: false, trustProxyHops: 0 };
+  const remote = { remoteAddress: '198.51.100.20', hasForwardingHeaders: false, trustProxyHops: 0 };
+  const proxied = { remoteAddress: '127.0.0.1', hasForwardingHeaders: true, trustProxyHops: 0 };
 
   try {
-    // 1. Hors prod sans ADMIN_PASSCODE ni BOOTSTRAP_SETUP_TOKEN : claim unique sans jeton
-    await withEnv(
-      {
-        NODE_ENV: 'development',
-        SESSION_SECRET: sessionSecret,
-        ADMIN_PASSCODE: undefined,
-        BOOTSTRAP_SETUP_TOKEN: undefined,
-      },
-      async () => {
-        const store = new AppStore(new JsonFilePersistenceAdapter(storePath));
-        const auth = new AuthService(store);
-        const st = await auth.getAuthStatus();
-        assert.equal(st.needsBootstrap, true);
-        assert.equal(st.requiresSetupToken, false);
-        assert.equal(st.canClaimWithoutToken, true);
+    let firstToken = '';
+    await withEnv({ NODE_ENV: 'development', SESSION_SECRET: sessionSecret, INITIAL_ADMIN_USERNAME: 'eyram' }, async () => {
+      const store = new AppStore(new JsonFilePersistenceAdapter(storePath));
+      const auth = new AuthService(store);
 
-        const claim = await auth.bootstrapPasscode('K9mP!xR4#vT2wQ8@');
-        assert.equal(claim.ok, true);
+      const stRemote = await auth.getAuthStatus(undefined, remote);
+      assert.equal(stRemote.adminConfigured, false);
+      assert.equal(stRemote.setupAvailable, false);
+      assert.ok(stRemote.setupBlockedReason);
+      assert.equal(stRemote.suggestedUsername, undefined, 'pas de suggestion hors contexte local');
 
-        const second = await auth.bootstrapPasscode('Z3nL!bC7#dF5gH1@');
-        assert.equal(second.ok, false);
-        if (!second.ok) assert.equal(second.code, 'ALREADY_INITIALIZED');
+      const stLocal = await auth.getAuthStatus(undefined, local);
+      assert.equal(stLocal.setupAvailable, true);
+      assert.equal(stLocal.suggestedUsername, 'eyram');
+
+      // Refus distant, via proxy et sans contexte
+      for (const ctx of [remote, proxied, undefined]) {
+        const denied = await auth.createInitialAdmin('eyram', 'K9mP!xR4#vT2wQ8@', ctx);
+        assert.equal(denied.ok, false);
+        if (!denied.ok) assert.equal(denied.code, 'SETUP_NOT_ALLOWED');
       }
-    );
+      // Mot de passe faible / contenant l'identifiant / identifiant invalide
+      const weak = await auth.createInitialAdmin('eyram', 'motdepasse', local);
+      assert.equal(weak.ok, false);
+      const withName = await auth.createInitialAdmin('eyram', 'Eyram!2026-Secure', local);
+      assert.equal(withName.ok, false);
+      const badName = await auth.createInitialAdmin('a', 'K9mP!xR4#vT2wQ8@', local);
+      assert.equal(badName.ok, false);
+      if (!badName.ok) assert.equal(badName.code, 'INVALID_USERNAME');
 
-    // 2. Redémarrage simulé (nouvelles instances AppStore + AuthService sur le même fichier)
-    await withEnv(
-      {
-        NODE_ENV: 'development',
-        SESSION_SECRET: sessionSecret,
-        ADMIN_PASSCODE: undefined,
-        BOOTSTRAP_SETUP_TOKEN: undefined,
-      },
-      async () => {
-        const storeReloaded = new AppStore(new JsonFilePersistenceAdapter(storePath));
-        const authReloaded = new AuthService(storeReloaded);
-        const st = await authReloaded.getAuthStatus();
-        assert.equal(st.needsBootstrap, false);
-        assert.equal(st.authMode, 'claimed_hash');
-
-        const okLogin = await authReloaded.login('K9mP!xR4#vT2wQ8@');
-        assert.equal(okLogin.ok, true);
-        const badLogin = await authReloaded.login('Wrong-Passcode-99!');
-        assert.equal(badLogin.ok, false);
+      const created = await auth.createInitialAdmin('Eyram', 'K9mP!xR4#vT2wQ8@', local);
+      assert.equal(created.ok, true);
+      if (created.ok) {
+        assert.equal(created.username, 'eyram');
+        firstToken = created.token;
       }
-    );
 
-    // 3. ADMIN_PASSCODE défini => remplace le hash réclamé et masque l'écran d'initialisation
-    await withEnv(
-      {
-        NODE_ENV: 'development',
-        SESSION_SECRET: sessionSecret,
-        ADMIN_PASSCODE: 'M7qW!eR3#tY6uI2@',
-        BOOTSTRAP_SETUP_TOKEN: undefined,
-      },
-      async () => {
-        const store = new AppStore(new JsonFilePersistenceAdapter(storePath));
-        const auth = new AuthService(store);
-        const st = await auth.getAuthStatus();
-        assert.equal(st.needsBootstrap, false);
-        assert.equal(st.requiresSetupToken, false);
-        assert.equal(st.adminPasscodeConfigured, true);
-        assert.equal(st.authMode, 'env_passcode');
+      // Le hash stocké est Argon2id, jamais le mot de passe en clair
+      const raw = fs.readFileSync(storePath, 'utf-8');
+      assert.ok(!raw.includes('K9mP!xR4#vT2wQ8@'));
+      const cred = await store.getAdminCredential();
+      assert.ok(cred?.hash.startsWith('$argon2id$'));
+      assert.equal(cred?.username, 'eyram');
 
-        const bootBlocked = await auth.bootstrapPasscode('X8zV!bN4#mK2jL9@');
-        assert.equal(bootBlocked.ok, false);
-        if (!bootBlocked.ok) assert.equal(bootBlocked.code, 'ENV_PASSCODE_SET');
+      // Initialisation définitivement fermée (même en local, même via CLI)
+      const second = await auth.createInitialAdmin('autre', 'Z3nL!bC7#dF5gH1@', local);
+      assert.equal(second.ok, false);
+      if (!second.ok) assert.equal(second.code, 'ALREADY_INITIALIZED');
+      const secondCli = await auth.createInitialAdmin('autre', 'Z3nL!bC7#dF5gH1@', 'cli');
+      assert.equal(secondCli.ok, false);
+      const stAfter = await auth.getAuthStatus(undefined, local);
+      assert.equal(stAfter.setupAvailable, false);
+      assert.equal(stAfter.adminConfigured, true);
+    });
 
-        const oldHashLogin = await auth.login('K9mP!xR4#vT2wQ8@');
-        assert.equal(oldHashLogin.ok, false);
-        const envLogin = await auth.login('M7qW!eR3#tY6uI2@');
-        assert.equal(envLogin.ok, true);
-      }
-    );
+    // Redémarrage simulé : nouvelles instances sur le même fichier
+    await withEnv({ NODE_ENV: 'development', SESSION_SECRET: sessionSecret }, async () => {
+      const store = new AppStore(new JsonFilePersistenceAdapter(storePath));
+      const auth = new AuthService(store);
+      assert.ok(await auth.verifyToken(firstToken), 'la session survit au redémarrage');
+      const st = await auth.getAuthStatus(firstToken, local);
+      assert.equal(st.authenticated, true);
+      assert.equal(st.user?.username, 'eyram');
 
-    // 4. Production sans BOOTSTRAP_SETUP_TOKEN ni ADMIN_PASSCODE => refus strict
+      assert.equal((await auth.login('eyram', 'K9mP!xR4#vT2wQ8@', 'c1')).ok, true);
+      assert.equal((await auth.login('EYRAM ', 'K9mP!xR4#vT2wQ8@', 'c1')).ok, true);
+      const wrongPass = await auth.login('eyram', 'Wrong-Passcode-99!', 'c2');
+      assert.equal(wrongPass.ok, false);
+      const wrongUser = await auth.login('inconnu', 'K9mP!xR4#vT2wQ8@', 'c2');
+      assert.equal(wrongUser.ok, false);
+      if (!wrongPass.ok && !wrongUser.ok) assert.equal(wrongPass.error, wrongUser.error, 'message identique');
+
+      // Changement de mot de passe : ancien refusé, nouveau accepté, anciennes sessions révoquées
+      const badCurrent = await auth.changePassword('pas-le-bon', 'N3wP@ss-Greens!x', 'c3');
+      assert.equal(badCurrent.ok, false);
+      const changed = await auth.changePassword('K9mP!xR4#vT2wQ8@', 'N3wP@ss-Brvm!x', 'c3');
+      assert.equal(changed.ok, true);
+      assert.equal(await auth.verifyToken(firstToken), null, 'ancienne session révoquée');
+      if (changed.ok) assert.ok(await auth.verifyToken(changed.token), 'nouvelle session active');
+      assert.equal((await auth.login('eyram', 'K9mP!xR4#vT2wQ8@', 'c4')).ok, false);
+      assert.equal((await auth.login('eyram', 'N3wP@ss-Brvm!x', 'c4')).ok, true);
+    });
+
+    // Verrouillage après 5 échecs pour un même client
+    await withEnv({ NODE_ENV: 'development', SESSION_SECRET: sessionSecret }, async () => {
+      const store = new AppStore(new JsonFilePersistenceAdapter(storePath));
+      const auth = new AuthService(store);
+      for (let i = 0; i < 5; i++) await auth.login('eyram', `Bad-${i}-Password!`, 'attacker');
+      const locked = await auth.login('eyram', 'N3wP@ss-Brvm!x', 'attacker');
+      assert.equal(locked.ok, false);
+      if (!locked.ok) assert.equal(locked.status, 429);
+    });
+
+    // Production : SESSION_SECRET obligatoire, initialisation distante refusée
     const prodStorePath = path.join(tmpDir, 'prod-store.json');
-    await withEnv(
-      {
-        NODE_ENV: 'production',
-        ALLOW_LOCAL_JSON_STORE: 'true',
-        SESSION_SECRET: sessionSecret,
-        ADMIN_PASSCODE: undefined,
-        BOOTSTRAP_SETUP_TOKEN: undefined,
-      },
-      async () => {
-        const store = new AppStore(new JsonFilePersistenceAdapter(prodStorePath));
-        const auth = new AuthService(store);
-        const st = await auth.getAuthStatus();
-        assert.equal(st.requiresSetupToken, true);
-        assert.equal(st.canClaimWithoutToken, false);
-        const res = await auth.bootstrapPasscode('K9mP!xR4#vT2wQ8@');
-        assert.equal(res.ok, false);
-        if (!res.ok) assert.equal(res.code, 'BOOTSTRAP_TOKEN_UNCONFIGURED');
-      }
-    );
+    await withEnv({ NODE_ENV: 'production', ALLOW_LOCAL_JSON_STORE: 'true', SESSION_SECRET: undefined }, async () => {
+      const store = new AppStore(new JsonFilePersistenceAdapter(prodStorePath));
+      assert.throws(() => new AuthService(store), /SESSION_SECRET/);
+    });
+    await withEnv({ NODE_ENV: 'production', ALLOW_LOCAL_JSON_STORE: 'true', SESSION_SECRET: sessionSecret }, async () => {
+      const store = new AppStore(new JsonFilePersistenceAdapter(prodStorePath));
+      const auth = new AuthService(store);
+      const res = await auth.createInitialAdmin('eyram', 'K9mP!xR4#vT2wQ8@', { ...remote, trustProxyHops: 1 });
+      assert.equal(res.ok, false);
+      if (!res.ok) assert.equal(res.code, 'SETUP_NOT_ALLOWED');
+      assert.equal(await auth.isAdminConfigured(), false);
+    });
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('P1 Auth : un ancien code opérateur (hash scrypt) reste utilisable avec l’identifiant « admin » puis est migré en Argon2id', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'greens-legacy-auth-'));
+  const storePath = path.join(tmpDir, 'store.json');
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync('Legacy-Code!2026', salt, 64, { N: 16384, r: 8, p: 1 }).toString('hex');
+  fs.writeFileSync(
+    storePath,
+    JSON.stringify({ auth: { claimedPasscodeHash: `v2:${salt}:${derived}`, sessionVersion: 1, revokedBeforeEpoch: 0, revokedTokens: [] } })
+  );
+  try {
+    await withEnv({ NODE_ENV: 'development', SESSION_SECRET: crypto.randomBytes(32).toString('hex') }, async () => {
+      const store = new AppStore(new JsonFilePersistenceAdapter(storePath));
+      const auth = new AuthService(store);
+      assert.equal((await auth.login('admin', 'Legacy-Code!2026')).ok, true);
+      const cred = await store.getAdminCredential();
+      assert.ok(cred?.hash.startsWith('$argon2id$'), 'hash migré');
+      assert.equal(cred?.username, 'admin');
+      assert.equal((await auth.login('admin', 'Legacy-Code!2026')).ok, true);
+    });
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -545,6 +584,7 @@ test('P4 8 rôles spécialisés, cache honnête (originalGeneratedAt) et import 
         const store = new AppStore(new JsonFilePersistenceAdapter(path.join(tmpDir, 'store.json')));
         await store.init();
         const authService = new AuthService(store);
+        await provisionTestAdmin(authService);
         const record: HistoricalAnalysisRecord = {
           id: 'ana-manual-test-1',
           createdAt: new Date().toISOString(),
@@ -619,7 +659,7 @@ test('P4 8 rôles spécialisés, cache honnête (originalGeneratedAt) et import 
           const login = await fetch(`${baseUrl}/auth/login`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ passcode: process.env.ADMIN_PASSCODE }),
+            body: TEST_ADMIN_LOGIN_BODY,
           });
           const { token } = (await login.json()) as { token: string };
           const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };

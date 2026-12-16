@@ -683,8 +683,9 @@ export class PostgresPersistenceAdapter implements PersistenceAdapter {
     return this.withTransaction(async (client) => {
       const authRes = await client.query<{
         passcode_hash: string;
+        admin_username: string | null;
         claimed_at: Date | string;
-      }>(`SELECT passcode_hash, claimed_at FROM auth_credentials WHERE id = 1`);
+      }>(`SELECT passcode_hash, admin_username, claimed_at FROM auth_credentials WHERE id = 1`);
 
       const sessionRes = await client.query<{
         session_version: number;
@@ -702,6 +703,7 @@ export class PostgresPersistenceAdapter implements PersistenceAdapter {
       const sessionRow = sessionRes.rows[0];
       return {
         claimedPasscodeHash: authRow?.passcode_hash,
+        ...(authRow?.admin_username ? { adminUsername: authRow.admin_username } : {}),
         claimedAt: authRow?.claimed_at
           ? authRow.claimed_at instanceof Date
             ? authRow.claimed_at.toISOString()
@@ -1280,15 +1282,29 @@ export class PostgresPersistenceAdapter implements PersistenceAdapter {
     });
   }
 
-  async claimPasscodeHashIfUnset(hash: string, claimedAt: string): Promise<boolean> {
+  async claimAdminCredentialIfUnset(username: string, hash: string, claimedAt: string): Promise<boolean> {
     await this.init();
     return this.withTransaction(async (client) => {
       const res = await client.query<{ id: number }>(
-        `INSERT INTO auth_credentials (id, passcode_hash, claimed_at)
-         VALUES (1, $1, $2)
+        `INSERT INTO auth_credentials (id, passcode_hash, admin_username, claimed_at, password_updated_at)
+         VALUES (1, $1, $2, $3, $3)
          ON CONFLICT (id) DO NOTHING
          RETURNING id`,
-        [hash, claimedAt]
+        [hash, username, claimedAt]
+      );
+      return (res.rowCount ?? res.rows.length) === 1;
+    });
+  }
+
+  async updateAdminPasswordHash(expectedHash: string, newHash: string, username: string): Promise<boolean> {
+    await this.init();
+    return this.withTransaction(async (client) => {
+      const res = await client.query<{ id: number }>(
+        `UPDATE auth_credentials
+            SET passcode_hash = $1, admin_username = $2, password_updated_at = NOW()
+          WHERE id = 1 AND passcode_hash = $3
+          RETURNING id`,
+        [newHash, username, expectedHash]
       );
       return (res.rowCount ?? res.rows.length) === 1;
     });

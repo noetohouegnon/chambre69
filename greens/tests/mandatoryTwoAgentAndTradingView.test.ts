@@ -31,6 +31,7 @@ import { AuthService } from '../src/server/services/auth/authService.ts';
 import { evaluateTradingViewComparison } from '../src/server/services/market/tradingViewComparison.ts';
 import { AppStore } from '../src/server/services/storage/appStore.ts';
 import { JsonFilePersistenceAdapter } from '../src/server/services/storage/persistenceAdapter.ts';
+import { provisionTestAdmin, TEST_ADMIN_LOGIN_BODY } from './helpers/testAdmin.ts';
 
 async function withEnv<T>(
   overrides: Record<string, string | undefined>,
@@ -771,6 +772,7 @@ test('Tests 7 & 12 + HTTP : absence OpenAI/Anthropic, 404 actif réel indisponib
       await store.init();
       await store.updateSettings({ marketProviderMode: 'live', newsProviderMode: 'live' });
       const authService = new AuthService(store);
+      await provisionTestAdmin(authService);
       const datasetStore = new ImportedDatasetStore(':memory:');
       const guard = new CostGuard({ budgetFcfa: 0 });
       let geminiTurn = 0;
@@ -822,7 +824,7 @@ test('Tests 7 & 12 + HTTP : absence OpenAI/Anthropic, 404 actif réel indisponib
         const loginRes = await fetch(`${baseUrl}/auth/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ passcode: process.env.ADMIN_PASSCODE }),
+          body: TEST_ADMIN_LOGIN_BODY,
         });
         assert.equal(loginRes.status, 200);
         const { token } = (await loginRes.json()) as { token: string };

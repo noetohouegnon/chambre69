@@ -8,8 +8,6 @@ const SECRET_ENV_VARS = [
   'NEWS_API_KEY',
   'FX_API_KEY',
   'SESSION_SECRET',
-  'ADMIN_PASSCODE',
-  'BOOTSTRAP_SETUP_TOKEN',
   'DATABASE_URL',
   'TEST_DATABASE_URL',
 ] as const;
@@ -19,7 +17,7 @@ export function redactSensitiveText(raw: string, extraSecrets: string[] = []): s
 
   // Masque les assignations de type .env (liste explicite + motif générique défensif *_API_KEY/_SECRET/_TOKEN/_PASSWORD)
   out = out.replace(
-    /(\b(?:GEMINI_API_KEY|MY_GEMINI_API_KEY|MARKET_DATA_API_KEY|FINNHUB_API_KEY|FMP_API_KEY|TWELVE_DATA_API_KEY|NEWS_API_KEY|FX_API_KEY|SESSION_SECRET|ADMIN_PASSCODE|BOOTSTRAP_SETUP_TOKEN|DATABASE_URL|TEST_DATABASE_URL)\s*=\s*)(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s\r\n]+)/g,
+    /(\b(?:GEMINI_API_KEY|MY_GEMINI_API_KEY|MARKET_DATA_API_KEY|FINNHUB_API_KEY|FMP_API_KEY|TWELVE_DATA_API_KEY|NEWS_API_KEY|FX_API_KEY|SESSION_SECRET|DATABASE_URL|TEST_DATABASE_URL)\s*=\s*)(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s\r\n]+)/g,
     '$1[REDACTED]'
   );
   out = out.replace(

@@ -31,7 +31,8 @@ import {
   validateManualReviewBody,
   validateOrderBody,
   validatePaginationQuery,
-  validatePasscodeBody,
+  validateChangePasswordBody,
+  validateCredentialsBody,
   validateSettingsPatch,
   validateSurveillanceConfigPatch,
   validateTradingViewComparisonBody,
@@ -93,7 +94,7 @@ import {
   computePortfolioAnalytics,
   runBacktest,
 } from '../services/analytics/advancedAnalyticsService.ts';
-import { AuthService } from '../services/auth/authService.ts';
+import { AuthService, type SetupRequestContext } from '../services/auth/authService.ts';
 import { currencyConverter } from '../services/fx/currencyConverter.ts';
 import {
   buildCompanyAnalysisSheet,
@@ -409,11 +410,24 @@ export function createApiRouter(deps: ApiRouterDeps = {}): Router {
     });
   });
 
-  // Authentification & session opérateur
+  // Authentification administrateur (identifiant + mot de passe Argon2id)
+  const getSetupContext = (req: import('express').Request): SetupRequestContext => ({
+    remoteAddress: req.socket?.remoteAddress,
+    hasForwardingHeaders: Boolean(
+      req.headers['x-forwarded-for'] ||
+        req.headers['x-forwarded-host'] ||
+        req.headers['forwarded'] ||
+        req.headers['x-real-ip']
+    ),
+    trustProxyHops: Number(req.app?.get('trust proxy')) || 0,
+  });
+  const getClientKey = (req: import('express').Request) =>
+    req.ip || req.socket?.remoteAddress || 'default';
+
   router.get('/auth/status', async (req, res) => {
     try {
       const token = extractBearerToken(req);
-      const status = await authService.getAuthStatus(token);
+      const status = await authService.getAuthStatus(token, getSetupContext(req));
       res.json(status);
     } catch (err) {
       if (err instanceof PersistenceError) {
@@ -424,61 +438,54 @@ export function createApiRouter(deps: ApiRouterDeps = {}): Router {
     }
   });
 
-  router.post('/auth/bootstrap', limiters.auth.middleware, async (req, res) => {
-    const parsed = validatePasscodeBody(req.body);
+  router.post('/auth/setup', limiters.auth.middleware, async (req, res) => {
+    const parsed = validateCredentialsBody(req.body);
     if (!parsed.ok) {
       res.status(400).json({ error: parsed.error, code: 'VALIDATION_ERROR' });
       return;
     }
-
     try {
-      const clientKey = req.ip || req.socket?.remoteAddress || 'default';
-      const result = await authService.bootstrapPasscode(
-        parsed.data.passcode,
-        parsed.data.setupToken,
-        clientKey
+      const result = await authService.createInitialAdmin(
+        parsed.data.username,
+        parsed.data.password,
+        getSetupContext(req)
       );
       if (!result.ok) {
         const statusCode =
-          result.code === 'BOOTSTRAP_TOKEN_UNCONFIGURED' || result.code === 'INVALID_SETUP_TOKEN'
-            ? 403
-            : result.code === 'ALREADY_INITIALIZED' || result.code === 'ENV_PASSCODE_SET'
-              ? 409
-              : 400;
+          result.code === 'SETUP_NOT_ALLOWED' ? 403 : result.code === 'ALREADY_INITIALIZED' ? 409 : 400;
         res.status(statusCode).json({ error: result.error, code: result.code });
         return;
       }
-      res.json({
+      res.status(201).json({
         token: result.token,
-        status: await authService.getAuthStatus(result.token),
+        status: await authService.getAuthStatus(result.token, getSetupContext(req)),
       });
     } catch (err) {
       if (err instanceof PersistenceError) {
         res.status(500).json({ error: err.message, code: err.code });
         return;
       }
-      res.status(500).json({ error: 'Échec de l’initialisation d’accès.' });
+      res.status(500).json({ error: 'Échec de la création du compte administrateur.' });
     }
   });
 
   router.post('/auth/login', limiters.auth.middleware, async (req, res) => {
-    const parsed = validatePasscodeBody(req.body);
+    const parsed = validateCredentialsBody(req.body);
     if (!parsed.ok) {
       res.status(400).json({ error: parsed.error, code: 'VALIDATION_ERROR' });
       return;
     }
 
     try {
-      const clientKey = req.ip || req.socket?.remoteAddress || 'default';
-      const result = await authService.login(parsed.data.passcode, clientKey);
+      const result = await authService.login(parsed.data.username, parsed.data.password, getClientKey(req));
       if (!result.ok) {
-        res.status(401).json({ error: result.error, code: result.code });
+        res.status(result.status).json({ error: result.error, code: result.code });
         return;
       }
 
       res.json({
         token: result.token,
-        status: await authService.getAuthStatus(result.token),
+        status: await authService.getAuthStatus(result.token, getSetupContext(req)),
       });
     } catch (err) {
       if (err instanceof PersistenceError) {
@@ -486,6 +493,36 @@ export function createApiRouter(deps: ApiRouterDeps = {}): Router {
         return;
       }
       res.status(500).json({ error: 'Erreur lors de l’authentification.' });
+    }
+  });
+
+  router.post('/auth/change-password', requireAuth, limiters.auth.middleware, async (req, res) => {
+    const parsed = validateChangePasswordBody(req.body);
+    if (!parsed.ok) {
+      res.status(400).json({ error: parsed.error, code: 'VALIDATION_ERROR' });
+      return;
+    }
+    try {
+      const result = await authService.changePassword(
+        parsed.data.currentPassword,
+        parsed.data.newPassword,
+        getClientKey(req)
+      );
+      if (!result.ok) {
+        res.status(result.status).json({ error: result.error, code: result.code });
+        return;
+      }
+      res.json({
+        ok: true,
+        token: result.token,
+        status: await authService.getAuthStatus(result.token, getSetupContext(req)),
+      });
+    } catch (err) {
+      if (err instanceof PersistenceError) {
+        res.status(500).json({ error: err.message, code: err.code });
+        return;
+      }
+      res.status(500).json({ error: 'Échec du changement de mot de passe.' });
     }
   });
 

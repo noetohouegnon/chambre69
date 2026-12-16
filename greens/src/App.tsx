@@ -536,18 +536,23 @@ export default function App() {
     }
   };
 
-  const handleBootstrapPasscode = async (passcode: string, setupToken?: string) => {
-    const res = await apiClient.bootstrapPasscode(passcode, setupToken);
+  const handleSetupAdmin = async (username: string, password: string) => {
+    const res = await apiClient.setupAdmin(username, password);
     setAuthStatus(res.status);
     await loadPrivateWorkspaceData();
     await runPendingAction();
   };
 
-  const handleLoginPasscode = async (passcode: string) => {
-    const res = await apiClient.login(passcode);
+  const handleLogin = async (username: string, password: string) => {
+    const res = await apiClient.login(username, password);
     setAuthStatus(res.status);
     await loadPrivateWorkspaceData();
     await runPendingAction();
+  };
+
+  const handleChangePassword = async (currentPassword: string, newPassword: string) => {
+    const res = await apiClient.changePassword(currentPassword, newPassword);
+    setAuthStatus(res.status);
   };
 
   const handleLogout = async () => {
@@ -1049,7 +1054,7 @@ export default function App() {
               >
                 <Lock className="w-3.5 h-3.5 text-slate-600" />
                 <span className="hidden md:inline">
-                  {authStatus?.needsBootstrap ? 'Initialiser accès' : 'Déverrouiller'}
+                  {authStatus && !authStatus.adminConfigured ? 'Créer le compte' : 'Se connecter'}
                 </span>
               </button>
             )}
@@ -1361,7 +1366,7 @@ export default function App() {
                 importedDatasets={importedDatasets}
                 selectedSymbol={selectedSymbol}
                 authenticated={Boolean(authStatus?.authenticated)}
-                needsBootstrap={Boolean(authStatus?.needsBootstrap)}
+                needsBootstrap={Boolean(authStatus && !authStatus.adminConfigured)}
                 comparisons={comparisons}
                 loading={comparisonsLoading}
                 error={comparisonsError}
@@ -1420,7 +1425,7 @@ export default function App() {
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-[#103025] hover:bg-[#164233] text-white transition-colors"
                 >
                   <Lock className="w-4 h-4 text-[#C9F270]" />
-                  {authStatus?.needsBootstrap ? 'Initialiser l’accès opérateur' : 'Déverrouiller la session'}
+                  {authStatus && !authStatus.adminConfigured ? 'Créer le compte administrateur' : 'Se connecter'}
                 </button>
               </div>
             ) : (
@@ -1575,7 +1580,7 @@ export default function App() {
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-[#103025] hover:bg-[#164233] text-white transition-colors"
                 >
                   <Lock className="w-4 h-4 text-[#C9F270]" />
-                  {authStatus?.needsBootstrap ? 'Initialiser l’accès opérateur' : 'Déverrouiller la session'}
+                  {authStatus && !authStatus.adminConfigured ? 'Créer le compte administrateur' : 'Se connecter'}
                 </button>
               </div>
             ) : (
@@ -1693,7 +1698,7 @@ export default function App() {
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-[#103025] hover:bg-[#164233] text-white transition-colors"
                 >
                   <Lock className="w-4 h-4 text-[#C9F270]" />
-                  {authStatus?.needsBootstrap ? 'Initialiser l’accès opérateur' : 'Déverrouiller la session'}
+                  {authStatus && !authStatus.adminConfigured ? 'Créer le compte administrateur' : 'Se connecter'}
                 </button>
               </div>
             ) : (
@@ -1704,6 +1709,8 @@ export default function App() {
                 authenticated={Boolean(authStatus?.authenticated)}
                 sessionVersion={authStatus?.sessionVersion}
                 onLogoutAll={handleLogoutAll}
+                username={authStatus?.user?.username}
+                onChangePassword={handleChangePassword}
                 onSaveSettings={handleSaveSettings}
               />
             )}
@@ -1752,8 +1759,8 @@ export default function App() {
             pending.reject(new Error('Authentification annulée par l’opérateur.'));
           }
         }}
-        onBootstrap={handleBootstrapPasscode}
-        onLogin={handleLoginPasscode}
+        onSetup={handleSetupAdmin}
+        onLogin={handleLogin}
       />
     </div>
   );

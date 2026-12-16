@@ -82,8 +82,30 @@ export interface ImportCsvRequestBody {
   csvText: string;
 }
 
-// Jeton conservé exclusivement en mémoire vive JS (jamais dans localStorage/sessionStorage)
-let memoryAuthToken: string | null = null;
+// Jeton de session signé HMAC : conservé en mémoire et dans sessionStorage (effacé à la
+// fermeture de l'onglet, jamais dans localStorage). Aucun mot de passe n'est stocké.
+const SESSION_TOKEN_KEY = 'greens.session';
+function readStoredToken(): string | null {
+  try {
+    return typeof window !== 'undefined' ? window.sessionStorage.getItem(SESSION_TOKEN_KEY) : null;
+  } catch {
+    return null;
+  }
+}
+function persistToken(token: string | null): void {
+  try {
+    if (typeof window === 'undefined') return;
+    if (token) window.sessionStorage.setItem(SESSION_TOKEN_KEY, token);
+    else window.sessionStorage.removeItem(SESSION_TOKEN_KEY);
+  } catch {
+    // stockage indisponible : le jeton reste en mémoire uniquement
+  }
+}
+let memoryAuthToken: string | null = readStoredToken();
+function setToken(token: string | null): void {
+  memoryAuthToken = token;
+  persistToken(token);
+}
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const headers: Record<string, string> = {
@@ -119,41 +141,40 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
 
 export const apiClient = {
   setAuthToken: (token: string | null) => {
-    memoryAuthToken = token;
+    setToken(token);
   },
   getAuthToken: () => memoryAuthToken,
 
   getAuthStatus: () => requestJson<AuthStatusPayload>('/api/auth/status'),
-  bootstrapPasscode: async (passcode: string, setupToken?: string) => {
-    const res = await requestJson<{ token: string; status: AuthStatusPayload }>(
-      '/api/auth/bootstrap',
-      {
-        method: 'POST',
-        body: JSON.stringify({
-          passcode,
-          ...(setupToken && setupToken.trim() ? { setupToken: setupToken.trim() } : {}),
-        }),
-      }
-    );
-    memoryAuthToken = res.token;
+  setupAdmin: async (username: string, password: string) => {
+    const res = await requestJson<{ token: string; status: AuthStatusPayload }>('/api/auth/setup', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    });
+    setToken(res.token);
     return res;
   },
-  login: async (passcode: string) => {
-    const res = await requestJson<{ token: string; status: AuthStatusPayload }>(
-      '/api/auth/login',
-      {
-        method: 'POST',
-        body: JSON.stringify({ passcode }),
-      }
+  login: async (username: string, password: string) => {
+    const res = await requestJson<{ token: string; status: AuthStatusPayload }>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    });
+    setToken(res.token);
+    return res;
+  },
+  changePassword: async (currentPassword: string, newPassword: string) => {
+    const res = await requestJson<{ ok: boolean; token: string; status: AuthStatusPayload }>(
+      '/api/auth/change-password',
+      { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) }
     );
-    memoryAuthToken = res.token;
+    setToken(res.token);
     return res;
   },
   logout: async () => {
     try {
       await requestJson<{ ok: boolean }>('/api/auth/logout', { method: 'POST' });
     } finally {
-      memoryAuthToken = null;
+      setToken(null);
     }
   },
   logoutAll: async () => {
@@ -162,7 +183,7 @@ export const apiClient = {
         method: 'POST',
       });
     } finally {
-      memoryAuthToken = null;
+      setToken(null);
     }
   },
 

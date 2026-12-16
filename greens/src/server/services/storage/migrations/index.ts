@@ -242,6 +242,10 @@ BEGIN
   END LOOP;
 END $$;`;
 
+const SQL_005_ADMIN_USERNAME = `-- Migration 005 : Compte administrateur identifiant + mot de passe (Argon2id)
+ALTER TABLE auth_credentials ADD COLUMN IF NOT EXISTS admin_username TEXT;
+ALTER TABLE auth_credentials ADD COLUMN IF NOT EXISTS password_updated_at TIMESTAMPTZ;`;
+
 function computeChecksum(sql: string): string {
   return crypto.createHash('sha256').update(sql.trim(), 'utf-8').digest('hex').slice(0, 16);
 }
@@ -270,5 +274,11 @@ export const POSTGRES_MIGRATIONS: SqlMigration[] = [
     description: 'Table protégée RLS pour comparaisons manuelles TradingView vs GREENS',
     checksum: computeChecksum(SQL_004_TRADINGVIEW_COMPARISONS),
     sql: SQL_004_TRADINGVIEW_COMPARISONS,
+  },
+  {
+    version: '005_admin_username',
+    description: 'Identifiant administrateur et date de changement du mot de passe',
+    checksum: computeChecksum(SQL_005_ADMIN_USERNAME),
+    sql: SQL_005_ADMIN_USERNAME,
   },
 ];

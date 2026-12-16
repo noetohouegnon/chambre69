@@ -236,7 +236,7 @@ export class FundamentalAndMacroService {
 
   async getFundamentals(
     rawSymbol: string,
-    fetchImpl: typeof fetch = fetch
+    fetchImpl: typeof fetch = (input, init) => globalThis.fetch(input, init)
   ): Promise<FundamentalMetricsSnapshot> {
     const symbol = rawSymbol.trim().toUpperCase();
     const entry = US_EQUITY_CIK_MAP[symbol];
@@ -490,7 +490,7 @@ export class FundamentalAndMacroService {
 
   async getMacroSnapshot(
     fxAssets: MarketAsset[] = [],
-    fetchImpl: typeof fetch = fetch
+    fetchImpl: typeof fetch = (input, init) => globalThis.fetch(input, init)
   ): Promise<MacroSnapshot> {
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();

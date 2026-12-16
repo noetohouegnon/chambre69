@@ -101,7 +101,7 @@ export class OpenExchangeRatesAdapter {
   }
 
   async fetchAfricanFxAssets(
-    fetchImpl: typeof fetch = fetch
+    fetchImpl: typeof fetch = (input, init) => globalThis.fetch(input, init)
   ): Promise<{ assets: MarketAsset[]; status: 'DELAYED' | 'CACHED' | 'UNAVAILABLE'; fetchedAt: string }> {
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();

@@ -22,7 +22,9 @@ CREATE TABLE IF NOT EXISTS app_settings (
 CREATE TABLE IF NOT EXISTS auth_credentials (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   passcode_hash TEXT NOT NULL,
-  claimed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  admin_username TEXT,
+  claimed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  password_updated_at TIMESTAMPTZ
 );
 
 CREATE TABLE IF NOT EXISTS auth_session_state (

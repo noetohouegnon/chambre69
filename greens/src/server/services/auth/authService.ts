@@ -1,7 +1,23 @@
+import { hash as argon2Hash, verify as argon2Verify, type Algorithm } from '@node-rs/argon2';
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 import { promisify } from 'util';
 import type { AuthStatusPayload } from '../../../shared/types.ts';
 import type { AppStore } from '../storage/appStore.ts';
+
+/**
+ * Authentification administrateur GREENS.
+ *
+ * - Un seul compte administrateur : identifiant + mot de passe.
+ * - Mot de passe haché en Argon2id (jamais stocké en clair, jamais écrit dans le code).
+ * - Sessions : jetons Bearer signés HMAC-SHA256, révocables (jti + version de session).
+ * - Premier administrateur : créé soit depuis l'interface lorsque la requête provient
+ *   directement de la machine locale (loopback, sans proxy), soit via la commande
+ *   `npm run admin:create` exécutée sur le serveur. Aucun jeton de secours.
+ * - Une fois l'administrateur créé, l'initialisation est définitivement fermée
+ *   (insertion atomique « si absent »).
+ */
 
 const scryptAsync = promisify(crypto.scrypt) as (
   password: string | Buffer,
@@ -31,6 +47,20 @@ const SESSION_TTL_SECONDS = 60 * 60 * 24; // 24h
 const ALLOWED_TOKEN_KEYS = new Set(['sub', 'role', 'jti', 'ver', 'iat', 'exp']);
 const VALID_JTI_REGEX = /^[a-f0-9]{24}$/;
 const SCRYPT_OPTIONS: crypto.ScryptOptions = { N: 16384, r: 8, p: 1 };
+/** Identifiant utilisé pour les anciens codes opérateur (hash scrypt sans identifiant). */
+export const LEGACY_ADMIN_USERNAME = 'admin';
+
+/** Paramètres Argon2id (au-dessus des recommandations OWASP : m ≥ 19 MiB, t ≥ 2). */
+export const ARGON2_OPTIONS = {
+  algorithm: 2 as Algorithm, // Argon2id
+  memoryCost: 65536, // 64 MiB
+  timeCost: 3,
+  parallelism: 1,
+  outputLen: 32,
+} as const;
+
+const LOCKOUT_THRESHOLD = 5;
+const LOCKOUT_WINDOW_MS = 15 * 60 * 1000;
 
 const WEAK_SECRET_PATTERNS = [
   /^my_/i,
@@ -42,7 +72,6 @@ const WEAK_SECRET_PATTERNS = [
   /^admin/i,
   /^marketmind/i,
   /^greens/i,
-  /^bootstrap/i,
   /^123456/,
 ];
 
@@ -83,36 +112,41 @@ export function validateSessionSecretStrength(
   return Buffer.from(trimmed, 'utf-8');
 }
 
-export function validateBootstrapSetupTokenStrength(
-  rawToken: string | undefined,
-  isProduction: boolean
-): { ok: true; token: string } | { ok: false; error: string } {
-  const trimmed = rawToken?.trim() ?? '';
-  if (!trimmed) {
-    return {
-      ok: false,
-      error:
-        'Initialisation administrateur refusée : BOOTSTRAP_SETUP_TOKEN est obligatoire et doit être configuré côté serveur (Settings > Secrets ou .env.local).',
-    };
+/**
+ * En développement sans SESSION_SECRET, une clé aléatoire est générée UNE fois puis
+ * conservée dans `.data/session-secret.key` (permissions 0600) afin que les sessions
+ * survivent à un redémarrage. En production, SESSION_SECRET reste obligatoire.
+ */
+export function resolveSigningKey(
+  envSecret: string | undefined,
+  isProduction: boolean,
+  dataDir = path.resolve(process.cwd(), '.data')
+): { key: Buffer; source: 'env' | 'local_file' | 'ephemeral' } {
+  if (envSecret?.trim() || isProduction) {
+    return { key: validateSessionSecretStrength(envSecret, isProduction), source: 'env' };
   }
-  if (isProduction && trimmed.length < 16) {
-    return {
-      ok: false,
-      error:
-        'Initialisation refusée : BOOTSTRAP_SETUP_TOKEN doit contenir au moins 16 caractères en production.',
-    };
+  // Exécution sous `node --test` : clé éphémère, aucun fichier écrit dans le projet.
+  if (process.env.NODE_TEST_CONTEXT && dataDir === path.resolve(process.cwd(), '.data')) {
+    return { key: crypto.randomBytes(32), source: 'ephemeral' };
   }
-  if (isProduction && (new Set(trimmed).size < 6 || WEAK_SECRET_PATTERNS.some((re) => re.test(trimmed)))) {
-    return {
-      ok: false,
-      error:
-        'Initialisation refusée : BOOTSTRAP_SETUP_TOKEN présente une entropie insuffisante ou un motif prévisible.',
-    };
+  const file = path.join(dataDir, 'session-secret.key');
+  try {
+    if (fs.existsSync(file)) {
+      const raw = fs.readFileSync(file, 'utf-8').trim();
+      if (/^[a-f0-9]{64}$/.test(raw)) {
+        return { key: Buffer.from(raw, 'utf-8'), source: 'local_file' };
+      }
+    }
+    fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+    const generated = crypto.randomBytes(32).toString('hex');
+    fs.writeFileSync(file, generated, { encoding: 'utf-8', mode: 0o600 });
+    return { key: Buffer.from(generated, 'utf-8'), source: 'local_file' };
+  } catch {
+    return { key: crypto.randomBytes(32), source: 'ephemeral' };
   }
-  return { ok: true, token: trimmed };
 }
 
-const WEAK_PASSCODE_PATTERNS = [
+const WEAK_PASSWORD_PATTERNS = [
   /^admin/i,
   /admin123/i,
   /^root/i,
@@ -137,41 +171,39 @@ const WEAK_PASSCODE_PATTERNS = [
   /abcdef/i,
 ];
 
-export function evaluatePasscodeStrength(passcode: string): { ok: true } | { ok: false; error: string } {
-  if (passcode.length < 12 || passcode.length > 128) {
+export function evaluatePasswordStrength(
+  password: string,
+  username?: string
+): { ok: true } | { ok: false; error: string } {
+  if (typeof password !== 'string' || password.length < 12 || password.length > 128) {
     return {
       ok: false,
-      error: 'Le code d’accès opérateur doit contenir entre 12 et 128 caractères.',
+      error: 'Le mot de passe doit contenir entre 12 et 128 caractères.',
     };
   }
 
-  const trimmed = passcode.trim();
+  const trimmed = password.trim();
   if (trimmed.length < 12) {
-    return {
-      ok: false,
-      error: 'Le code d’accès opérateur doit contenir au moins 12 caractères utiles.',
-    };
+    return { ok: false, error: 'Le mot de passe doit contenir au moins 12 caractères utiles.' };
   }
 
   if (new Set(trimmed).size < 6) {
-    return {
-      ok: false,
-      error: 'Le code d’accès manque de complexité (caractères trop répétitifs).',
-    };
+    return { ok: false, error: 'Le mot de passe manque de complexité (caractères trop répétitifs).' };
   }
 
   if (/(.)\1{3,}/.test(trimmed)) {
     return {
       ok: false,
-      error: 'Le code d’accès ne doit pas contenir plus de 3 caractères identiques consécutifs.',
+      error: 'Le mot de passe ne doit pas contenir plus de 3 caractères identiques consécutifs.',
     };
   }
 
-  if (WEAK_PASSCODE_PATTERNS.some((re) => re.test(trimmed))) {
-    return {
-      ok: false,
-      error: 'Le code d’accès utilise un mot ou motif faible ou prévisible.',
-    };
+  if (WEAK_PASSWORD_PATTERNS.some((re) => re.test(trimmed))) {
+    return { ok: false, error: 'Le mot de passe utilise un mot ou motif faible ou prévisible.' };
+  }
+
+  if (username && username.length >= 3 && trimmed.toLowerCase().includes(username.toLowerCase())) {
+    return { ok: false, error: 'Le mot de passe ne doit pas contenir l’identifiant.' };
   }
 
   const categories = [
@@ -186,253 +218,344 @@ export function evaluatePasscodeStrength(passcode: string): { ok: true } | { ok:
     return {
       ok: false,
       error:
-        'Le code d’accès doit combiner plusieurs types de caractères (majuscules, minuscules, chiffres ou symboles).',
+        'Le mot de passe doit combiner plusieurs types de caractères (majuscules, minuscules, chiffres ou symboles).',
     };
   }
 
   return { ok: true };
 }
 
-export function validateAdminPasscodeStrength(envPasscode: string | undefined): string | undefined {
-  const trimmed = envPasscode?.trim();
-  if (!trimmed) return undefined;
+const USERNAME_REGEX = /^[a-z0-9][a-z0-9._-]{2,31}$/;
 
-  const verdict = evaluatePasscodeStrength(trimmed);
-  if (!verdict.ok) {
-    throw new AuthConfigurationError(
-      `Configuration invalide : ADMIN_PASSCODE refusé (${verdict.error})`
-    );
-  }
-  return trimmed;
+export function normalizeUsername(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const value = raw.trim().toLowerCase();
+  return USERNAME_REGEX.test(value) ? value : null;
 }
+
+export async function hashAdminPassword(password: string): Promise<string> {
+  return argon2Hash(password, ARGON2_OPTIONS);
+}
+
+/** Vérifie un hash Argon2id (format PHC) ou un ancien hash scrypt GREENS. */
+export async function verifyStoredPassword(password: string, storedHash: string): Promise<boolean> {
+  if (storedHash.startsWith('$argon2')) {
+    try {
+      return await argon2Verify(storedHash, password);
+    } catch {
+      return false;
+    }
+  }
+  const parts = storedHash.split(':');
+  if (parts.length === 3 && parts[0] === 'v2') {
+    const [, salt, hexHash] = parts;
+    if (!salt || !hexHash) return false;
+    const expected = Buffer.from(hexHash, 'hex');
+    const actual = await scryptAsync(password, salt, 64, SCRYPT_OPTIONS);
+    return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+  }
+  if (parts.length === 2) {
+    const [salt, hexHash] = parts;
+    if (!salt || !hexHash) return false;
+    const expected = Buffer.from(hexHash, 'hex');
+    const actual = await scryptAsync(password, salt, 64);
+    return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+  }
+  return false;
+}
+
+/** Hash factice utilisé pour égaliser le temps de réponse quand l'identifiant est inconnu. */
+let dummyHashPromise: Promise<string> | null = null;
+function getDummyHash(): Promise<string> {
+  if (!dummyHashPromise) {
+    dummyHashPromise = hashAdminPassword(crypto.randomBytes(24).toString('hex'));
+  }
+  return dummyHashPromise;
+}
+
+/**
+ * Contexte réseau d'une requête d'initialisation. L'initialisation par l'interface n'est
+ * autorisée que si la connexion TCP provient de la machine locale ET qu'aucun proxy
+ * n'est intercalé (un proxy local ferait apparaître tout visiteur comme « local »).
+ */
+export interface SetupRequestContext {
+  remoteAddress?: string;
+  hasForwardingHeaders: boolean;
+  trustProxyHops: number;
+}
+
+const LOOPBACK_ADDRESSES = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+
+export function evaluateLocalSetupContext(
+  ctx: SetupRequestContext | undefined
+): { allowed: true } | { allowed: false; reason: string } {
+  if (!ctx) {
+    return { allowed: false, reason: 'Contexte réseau inconnu.' };
+  }
+  if (process.env.DISABLE_WEB_ADMIN_SETUP === 'true') {
+    return {
+      allowed: false,
+      reason:
+        'L’initialisation par l’interface est désactivée (DISABLE_WEB_ADMIN_SETUP=true). Utilisez « npm run admin:create » sur le serveur.',
+    };
+  }
+  if (ctx.trustProxyHops > 0 || ctx.hasForwardingHeaders) {
+    return {
+      allowed: false,
+      reason:
+        'Application servie derrière un proxy : l’initialisation par l’interface est fermée. Créez le compte avec « npm run admin:create » sur le serveur.',
+    };
+  }
+  if (!ctx.remoteAddress || !LOOPBACK_ADDRESSES.has(ctx.remoteAddress)) {
+    return {
+      allowed: false,
+      reason:
+        'L’initialisation du premier administrateur n’est possible que depuis la machine qui exécute GREENS (http://localhost) ou via « npm run admin:create ».',
+    };
+  }
+  return { allowed: true };
+}
+
+export type CreateAdminResult =
+  | { ok: true; token: string; username: string }
+  | {
+      ok: false;
+      error: string;
+      code: 'ALREADY_INITIALIZED' | 'INVALID_USERNAME' | 'WEAK_PASSWORD' | 'SETUP_NOT_ALLOWED';
+    };
 
 export class AuthService {
   private readonly store: AppStore;
   private readonly signingKey: Buffer;
-  private readonly startupPasscode?: string;
-  private readonly failedAttemptsByClient = new Map<string, { count: number; lastAttemptMs: number }>();
+  readonly signingKeySource: 'env' | 'local_file' | 'ephemeral';
+  private readonly failedAttemptsByClient = new Map<string, { count: number; firstAttemptMs: number }>();
 
-  constructor(store: AppStore) {
+  constructor(store: AppStore, options: { dataDir?: string } = {}) {
     this.store = store;
     const isProduction = process.env.NODE_ENV === 'production';
-    this.signingKey = validateSessionSecretStrength(process.env.SESSION_SECRET, isProduction);
-    this.startupPasscode = validateAdminPasscodeStrength(process.env.ADMIN_PASSCODE);
+    const resolved = resolveSigningKey(process.env.SESSION_SECRET, isProduction, options.dataDir);
+    this.signingKey = resolved.key;
+    this.signingKeySource = resolved.source;
   }
 
-  private getEnvPasscode(): string | undefined {
-    const validated = validateAdminPasscodeStrength(process.env.ADMIN_PASSCODE);
-    return validated ?? (process.env.ADMIN_PASSCODE === undefined ? undefined : this.startupPasscode);
-  }
-
-  private getRequiredBootstrapSetupToken(): string | undefined {
-    const val = process.env.BOOTSTRAP_SETUP_TOKEN?.trim();
-    return val && val.length > 0 ? val : undefined;
-  }
-
-  private async hashPasscode(passcode: string): Promise<string> {
-    const salt = crypto.randomBytes(16).toString('hex');
-    const derived = await scryptAsync(passcode, salt, 64, SCRYPT_OPTIONS);
-    return `v2:${salt}:${derived.toString('hex')}`;
-  }
-
-  private async verifyScryptHash(passcode: string, storedHash: string): Promise<boolean> {
-    const parts = storedHash.split(':');
-    if (parts.length === 3 && parts[0] === 'v2') {
-      const [, salt, hexHash] = parts;
-      if (!salt || !hexHash) return false;
-      const expected = Buffer.from(hexHash, 'hex');
-      const actual = await scryptAsync(passcode, salt, 64, SCRYPT_OPTIONS);
-      if (expected.length !== actual.length) return false;
-      return crypto.timingSafeEqual(expected, actual);
+  private isLockedOut(clientKey: string): boolean {
+    const entry = this.failedAttemptsByClient.get(clientKey);
+    if (!entry) return false;
+    if (Date.now() - entry.firstAttemptMs > LOCKOUT_WINDOW_MS) {
+      this.failedAttemptsByClient.delete(clientKey);
+      return false;
     }
-    if (parts.length === 2) {
-      const [salt, hexHash] = parts;
-      if (!salt || !hexHash) return false;
-      const expected = Buffer.from(hexHash, 'hex');
-      const actual = await scryptAsync(passcode, salt, 64);
-      if (expected.length !== actual.length) return false;
-      return crypto.timingSafeEqual(expected, actual);
-    }
-    return false;
+    return entry.count >= LOCKOUT_THRESHOLD;
   }
 
-  private verifyConstantTimeText(input: string, target: string): boolean {
-    const a = crypto.createHash('sha256').update(input).digest();
-    const b = crypto.createHash('sha256').update(target).digest();
-    return crypto.timingSafeEqual(a, b);
-  }
-
-  private async applyFailureBackoff(clientKey: string): Promise<void> {
+  private async registerFailure(clientKey: string): Promise<void> {
     const now = Date.now();
     const prev = this.failedAttemptsByClient.get(clientKey);
-    const activeCount = prev && now - prev.lastAttemptMs < 15 * 60 * 1000 ? prev.count + 1 : 1;
-    if (this.failedAttemptsByClient.size >= 500) {
+    const fresh = !prev || now - prev.firstAttemptMs > LOCKOUT_WINDOW_MS;
+    if (this.failedAttemptsByClient.size >= 1000) {
       const oldestKey = this.failedAttemptsByClient.keys().next().value;
       if (oldestKey) this.failedAttemptsByClient.delete(oldestKey);
     }
-    this.failedAttemptsByClient.set(clientKey, { count: activeCount, lastAttemptMs: now });
-    if (activeCount >= 3) {
-      const delayMs = Math.min(1000, (activeCount - 2) * 150);
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    const entry = fresh ? { count: 1, firstAttemptMs: now } : { ...prev!, count: prev!.count + 1 };
+    this.failedAttemptsByClient.set(clientKey, entry);
+    if (entry.count >= 3) {
+      await new Promise((resolve) => setTimeout(resolve, Math.min(1500, (entry.count - 2) * 300)));
     }
   }
 
-  private clearFailureBackoff(clientKey: string): void {
+  private clearFailures(clientKey: string): void {
     this.failedAttemptsByClient.delete(clientKey);
   }
 
-  async getAuthStatus(token?: string): Promise<AuthStatusPayload> {
-    const envPasscode = this.getEnvPasscode();
-    const bootstrapToken = this.getRequiredBootstrapSetupToken();
-    const isProduction = process.env.NODE_ENV === 'production';
-    const [claimedHash, sessionControl] = await Promise.all([
-      this.store.getClaimedPasscodeHash(),
-      this.store.getSessionControl(),
-    ]);
-
-    const authMode: AuthStatusPayload['authMode'] = envPasscode
-      ? 'env_passcode'
-      : claimedHash
-        ? 'claimed_hash'
-        : 'unconfigured';
-
-    const needsBootstrap = authMode === 'unconfigured';
-    const requiresSetupToken = needsBootstrap && (Boolean(bootstrapToken) || isProduction);
-    const canClaimWithoutToken = needsBootstrap && !bootstrapToken && !isProduction;
-
-    const verified = token ? await this.verifyToken(token) : null;
-
+  private async getAdminAccount(): Promise<{ username: string; hash: string; legacy: boolean } | null> {
+    const credential = await this.store.getAdminCredential();
+    if (!credential) return null;
     return {
-      authenticated: Boolean(verified),
-      needsBootstrap,
-      requiresSetupToken,
-      bootstrapConfigured: Boolean(bootstrapToken),
-      adminPasscodeConfigured: Boolean(envPasscode),
-      canClaimWithoutToken,
-      isProduction,
-      authMode,
-      sessionVersion: sessionControl.sessionVersion,
-      ...(verified ? { user: { role: 'admin' as const } } : {}),
+      username: credential.username ?? LEGACY_ADMIN_USERNAME,
+      hash: credential.hash,
+      legacy: !credential.username,
     };
   }
 
-  async bootstrapPasscode(
-    passcode: string,
-    setupToken?: string,
-    clientKey = 'default'
-  ): Promise<
-    | { ok: true; token: string }
-    | {
-        ok: false;
-        error: string;
-        code:
-          | 'ENV_PASSCODE_SET'
-          | 'BOOTSTRAP_TOKEN_UNCONFIGURED'
-          | 'INVALID_SETUP_TOKEN'
-          | 'WEAK_PASSCODE'
-          | 'ALREADY_INITIALIZED';
-      }
-  > {
-    if (this.getEnvPasscode()) {
-      return {
-        ok: false,
-        code: 'ENV_PASSCODE_SET',
-        error:
-          'Configuration initiale désactivée : ADMIN_PASSCODE est déjà défini côté serveur. Connectez-vous directement avec ce code.',
-      };
-    }
+  async isAdminConfigured(): Promise<boolean> {
+    return Boolean(await this.store.getAdminCredential());
+  }
 
+  async getAuthStatus(token?: string, setupContext?: SetupRequestContext): Promise<AuthStatusPayload> {
     const isProduction = process.env.NODE_ENV === 'production';
-    const configuredSetupToken = this.getRequiredBootstrapSetupToken();
-    const mustVerifyToken = isProduction || Boolean(configuredSetupToken);
+    const [account, sessionControl] = await Promise.all([
+      this.getAdminAccount(),
+      this.store.getSessionControl(),
+    ]);
+    const verified = token ? await this.verifyToken(token) : null;
+    const adminConfigured = Boolean(account);
+    const setupVerdict = adminConfigured ? null : evaluateLocalSetupContext(setupContext);
+    const setupAvailable = Boolean(setupVerdict && setupVerdict.allowed);
+    const suggested = normalizeUsername(process.env.INITIAL_ADMIN_USERNAME ?? '');
 
-    if (mustVerifyToken) {
-      const tokenCheck = validateBootstrapSetupTokenStrength(
-        process.env.BOOTSTRAP_SETUP_TOKEN,
-        isProduction
-      );
-      if (!tokenCheck.ok) {
-        return {
-          ok: false,
-          code: 'BOOTSTRAP_TOKEN_UNCONFIGURED',
-          error: tokenCheck.error,
-        };
-      }
+    return {
+      authenticated: Boolean(verified),
+      adminConfigured,
+      setupAvailable,
+      ...(setupVerdict && !setupVerdict.allowed ? { setupBlockedReason: setupVerdict.reason } : {}),
+      ...(setupAvailable && suggested ? { suggestedUsername: suggested } : {}),
+      isProduction,
+      sessionVersion: sessionControl.sessionVersion,
+      ...(verified && account ? { user: { role: 'admin' as const, username: account.username } } : {}),
+    };
+  }
 
-      if (!setupToken || !this.verifyConstantTimeText(setupToken.trim(), tokenCheck.token)) {
-        await this.applyFailureBackoff(`bootstrap:${clientKey}`);
-        return {
-          ok: false,
-          code: 'INVALID_SETUP_TOKEN',
-          error: 'Jeton d’initialisation de secours (BOOTSTRAP_SETUP_TOKEN) manquant ou incorrect.',
-        };
+  /**
+   * Crée le premier (et unique) administrateur. `setupContext` = undefined signifie
+   * un appel de confiance (commande CLI exécutée sur le serveur).
+   */
+  async createInitialAdmin(
+    rawUsername: string,
+    password: string,
+    setupContext?: SetupRequestContext | 'cli'
+  ): Promise<CreateAdminResult> {
+    if (setupContext !== 'cli') {
+      const verdict = evaluateLocalSetupContext(setupContext);
+      if (!verdict.allowed) {
+        return { ok: false, code: 'SETUP_NOT_ALLOWED', error: verdict.reason };
       }
-      this.clearFailureBackoff(`bootstrap:${clientKey}`);
     }
-
-    const strength = evaluatePasscodeStrength(passcode);
-    if (!strength.ok) {
+    if (await this.isAdminConfigured()) {
       return {
         ok: false,
-        code: 'WEAK_PASSCODE',
-        error: strength.error,
+        code: 'ALREADY_INITIALIZED',
+        error: 'Un administrateur est déjà configuré. L’initialisation est définitivement fermée.',
       };
     }
+    const username = normalizeUsername(rawUsername);
+    if (!username) {
+      return {
+        ok: false,
+        code: 'INVALID_USERNAME',
+        error:
+          'Identifiant invalide : 3 à 32 caractères (lettres minuscules, chiffres, point, tiret, souligné), commençant par une lettre ou un chiffre.',
+      };
+    }
+    const strength = evaluatePasswordStrength(password, username);
+    if (!strength.ok) {
+      return { ok: false, code: 'WEAK_PASSWORD', error: strength.error };
+    }
 
-    const hash = await this.hashPasscode(passcode);
-    const claimed = await this.store.claimPasscodeHashIfUnset(hash, new Date().toISOString());
+    const hash = await hashAdminPassword(password);
+    const claimed = await this.store.claimAdminCredentialIfUnset(username, hash, new Date().toISOString());
     if (!claimed) {
       return {
         ok: false,
         code: 'ALREADY_INITIALIZED',
-        error: 'Le code d’accès administrateur a déjà été initialisé.',
+        error: 'Un administrateur est déjà configuré. L’initialisation est définitivement fermée.',
+      };
+    }
+    const sessionControl = await this.store.getSessionControl();
+    return { ok: true, username, token: this.issueToken(sessionControl.sessionVersion) };
+  }
+
+  async login(
+    rawUsername: string,
+    password: string,
+    clientKey = 'default'
+  ): Promise<{ ok: true; token: string } | { ok: false; error: string; code: string; status: number }> {
+    if (this.isLockedOut(clientKey)) {
+      return {
+        ok: false,
+        status: 429,
+        code: 'TOO_MANY_ATTEMPTS',
+        error: 'Trop de tentatives échouées. Réessayez dans 15 minutes.',
       };
     }
 
+    const account = await this.getAdminAccount();
+    if (!account) {
+      return {
+        ok: false,
+        status: 409,
+        code: 'ADMIN_NOT_CONFIGURED',
+        error:
+          'Aucun administrateur n’est encore configuré. Créez le compte depuis http://localhost (machine du serveur) ou avec « npm run admin:create ».',
+      };
+    }
+
+    const username = normalizeUsername(rawUsername);
+    const usernameMatches =
+      username !== null &&
+      crypto.timingSafeEqual(
+        crypto.createHash('sha256').update(username).digest(),
+        crypto.createHash('sha256').update(account.username).digest()
+      );
+    // Toujours exécuter une vérification de hash pour ne pas révéler l'existence de l'identifiant.
+    const passwordValid = usernameMatches
+      ? await verifyStoredPassword(password, account.hash)
+      : (await verifyStoredPassword(password, await getDummyHash()), false);
+
+    if (!usernameMatches || !passwordValid) {
+      await this.registerFailure(clientKey);
+      return {
+        ok: false,
+        status: 401,
+        code: 'INVALID_CREDENTIALS',
+        error: 'Identifiant ou mot de passe incorrect.',
+      };
+    }
+
+    this.clearFailures(clientKey);
+    // Migration transparente des anciens hash scrypt vers Argon2id.
+    if (!account.hash.startsWith('$argon2')) {
+      const upgraded = await hashAdminPassword(password);
+      await this.store.updateAdminPasswordHash(account.hash, upgraded, account.username, false);
+    }
     const sessionControl = await this.store.getSessionControl();
     return { ok: true, token: this.issueToken(sessionControl.sessionVersion) };
   }
 
-  async login(
-    passcode: string,
+  async changePassword(
+    currentPassword: string,
+    newPassword: string,
     clientKey = 'default'
-  ): Promise<{ ok: true; token: string } | { ok: false; error: string; code: string }> {
-    const envPasscode = this.getEnvPasscode();
-    if (envPasscode) {
-      if (!this.verifyConstantTimeText(passcode, envPasscode)) {
-        await this.applyFailureBackoff(clientKey);
-        return {
-          ok: false,
-          error: 'Code d’accès invalide.',
-          code: 'INVALID_CREDENTIALS',
-        };
-      }
-      this.clearFailureBackoff(clientKey);
-      const sessionControl = await this.store.getSessionControl();
-      return { ok: true, token: this.issueToken(sessionControl.sessionVersion) };
-    }
-
-    const claimedHash = await this.store.getClaimedPasscodeHash();
-    if (!claimedHash) {
+  ): Promise<{ ok: true; token: string } | { ok: false; error: string; code: string; status: number }> {
+    if (this.isLockedOut(`pwd:${clientKey}`)) {
       return {
         ok: false,
-        error:
-          'Aucun code d’accès configuré. Veuillez d’abord initialiser le code opérateur.',
-        code: 'BOOTSTRAP_REQUIRED',
+        status: 429,
+        code: 'TOO_MANY_ATTEMPTS',
+        error: 'Trop de tentatives échouées. Réessayez dans 15 minutes.',
       };
     }
-
-    const valid = await this.verifyScryptHash(passcode, claimedHash);
-    if (!valid) {
-      await this.applyFailureBackoff(clientKey);
+    const account = await this.getAdminAccount();
+    if (!account) {
+      return { ok: false, status: 409, code: 'ADMIN_NOT_CONFIGURED', error: 'Aucun administrateur configuré.' };
+    }
+    if (!(await verifyStoredPassword(currentPassword, account.hash))) {
+      await this.registerFailure(`pwd:${clientKey}`);
+      return { ok: false, status: 401, code: 'INVALID_CREDENTIALS', error: 'Mot de passe actuel incorrect.' };
+    }
+    this.clearFailures(`pwd:${clientKey}`);
+    if (currentPassword === newPassword) {
       return {
         ok: false,
-        error: 'Code d’accès invalide.',
-        code: 'INVALID_CREDENTIALS',
+        status: 400,
+        code: 'WEAK_PASSWORD',
+        error: 'Le nouveau mot de passe doit être différent de l’actuel.',
       };
     }
-
-    this.clearFailureBackoff(clientKey);
+    const strength = evaluatePasswordStrength(newPassword, account.username);
+    if (!strength.ok) {
+      return { ok: false, status: 400, code: 'WEAK_PASSWORD', error: strength.error };
+    }
+    const newHash = await hashAdminPassword(newPassword);
+    // Compare-and-swap + révocation de toutes les sessions existantes.
+    const updated = await this.store.updateAdminPasswordHash(account.hash, newHash, account.username, true);
+    if (!updated) {
+      return {
+        ok: false,
+        status: 409,
+        code: 'CONCURRENT_UPDATE',
+        error: 'Le mot de passe a été modifié entre-temps. Reconnectez-vous puis réessayez.',
+      };
+    }
     const sessionControl = await this.store.getSessionControl();
     return { ok: true, token: this.issueToken(sessionControl.sessionVersion) };
   }
@@ -505,6 +628,9 @@ export class AuthService {
   async verifyToken(token: string): Promise<TokenPayload | null> {
     const payload = this.parseVerifiedPayload(token);
     if (!payload) return null;
+
+    // Un jeton n'a de valeur que si un administrateur existe.
+    if (!(await this.store.getAdminCredential())) return null;
 
     const control = await this.store.getSessionControl();
     if (control.revokedJtis.has(payload.jti)) return null;

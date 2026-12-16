@@ -19,6 +19,7 @@ import { evaluateTradingViewComparison } from '../src/server/services/market/tra
 import { AppStore } from '../src/server/services/storage/appStore.ts';
 import { JsonFilePersistenceAdapter } from '../src/server/services/storage/persistenceAdapter.ts';
 import type { TradingViewComparisonRecord } from '../src/shared/types.ts';
+import { provisionTestAdmin, TEST_ADMIN_LOGIN_BODY } from './helpers/testAdmin.ts';
 
 function buildSampleContext(): AIAnalysisContext {
   return {
@@ -296,6 +297,7 @@ test('Routes HTTP : /api/ai/status (2 agents sans fuite), /api/markets/import-cs
   const store = new AppStore(new JsonFilePersistenceAdapter(path.join(tmpDir, 'store.json')));
   await store.init();
   const authService = new AuthService(store);
+  await provisionTestAdmin(authService);
   const datasetStore = new ImportedDatasetStore(':memory:');
 
   const app = express();
@@ -309,7 +311,7 @@ test('Routes HTTP : /api/ai/status (2 agents sans fuite), /api/markets/import-cs
     const loginRes = await fetch(`${baseUrl}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ passcode: process.env.ADMIN_PASSCODE }),
+      body: TEST_ADMIN_LOGIN_BODY,
     });
     assert.equal(loginRes.status, 200);
     const { token } = (await loginRes.json()) as { token: string };

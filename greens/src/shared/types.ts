@@ -1038,17 +1038,19 @@ export interface SettingsPayload {
 
 export interface AuthStatusPayload {
   authenticated: boolean;
-  needsBootstrap: boolean;
-  requiresSetupToken: boolean;
-  bootstrapConfigured: boolean;
-  adminPasscodeConfigured?: boolean;
-  canClaimWithoutToken?: boolean;
+  /** Un compte administrateur existe (l'initialisation est alors définitivement fermée). */
+  adminConfigured: boolean;
+  /** L'initialisation du premier administrateur est possible pour CETTE requête (accès local). */
+  setupAvailable: boolean;
+  /** Raison pour laquelle l'initialisation par l'interface est fermée (si aucun admin). */
+  setupBlockedReason?: string;
+  /** Identifiant suggéré (INITIAL_ADMIN_USERNAME), uniquement pendant l'initialisation locale. */
+  suggestedUsername?: string;
   isProduction?: boolean;
-  authMode: 'env_passcode' | 'claimed_hash' | 'unconfigured' | 'open_temporary';
-  authDisabled?: boolean;
   sessionVersion: number;
   user?: {
     role: 'admin';
+    username: string;
   };
 }
 

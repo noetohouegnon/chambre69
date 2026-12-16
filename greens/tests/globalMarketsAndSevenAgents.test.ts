@@ -461,12 +461,10 @@ test('testGeminiConnectivity : bascule automatiquement vers gemini-3.1-flash-lit
 
 test('Routes HTTP : GET /api/markets/directory, POST /api/ai/test et POST /api/ai/analyze (2 agents sur FX BCE sans MARKET_DATA_API_KEY)', async () => {
   const prevPass = process.env.ADMIN_PASSCODE;
-  const prevSetup = process.env.BOOTSTRAP_SETUP_TOKEN;
   const prevMarketKey = process.env.MARKET_DATA_API_KEY;
   const prevGeminiKey = process.env.GEMINI_API_KEY;
   const prevAliasKey = process.env.MY_GEMINI_API_KEY;
   delete process.env.ADMIN_PASSCODE;
-  process.env.BOOTSTRAP_SETUP_TOKEN = 'test-2ag-bootstrap-token-2026';
   delete process.env.MARKET_DATA_API_KEY;
   delete process.env.GEMINI_API_KEY;
   delete process.env.MY_GEMINI_API_KEY;
@@ -531,15 +529,12 @@ test('Routes HTTP : GET /api/markets/directory, POST /api/ai/test et POST /api/a
     const unauthTest = await fetch(`${srv.baseUrl}/ai/test`, { method: 'POST' });
     assert.equal(unauthTest.status, 401);
 
-    const bootRes = await fetch(`${srv.baseUrl}/auth/bootstrap`, {
+    const bootRes = await fetch(`${srv.baseUrl}/auth/setup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        passcode: 'Ops-Afrique-2026!',
-        setupToken: 'test-2ag-bootstrap-token-2026',
-      }),
+      body: JSON.stringify({ username: 'ops-test', password: 'Ops-Afrique-2026!' }),
     });
-    assert.equal(bootRes.status, 200);
+    assert.equal(bootRes.status, 201);
     const { token } = (await bootRes.json()) as { token: string };
 
     // 3. POST /api/ai/test sans GEMINI_API_KEY => honnêtement indisponible (2 agents uniquement)
@@ -588,8 +583,6 @@ test('Routes HTTP : GET /api/markets/directory, POST /api/ai/test et POST /api/a
     await srv.close();
     await fs.rm(tmpDir, { recursive: true, force: true });
     if (prevPass !== undefined) process.env.ADMIN_PASSCODE = prevPass;
-    if (prevSetup === undefined) delete process.env.BOOTSTRAP_SETUP_TOKEN;
-    else process.env.BOOTSTRAP_SETUP_TOKEN = prevSetup;
     if (prevMarketKey !== undefined) process.env.MARKET_DATA_API_KEY = prevMarketKey;
     if (prevGeminiKey !== undefined) process.env.GEMINI_API_KEY = prevGeminiKey;
     if (prevAliasKey !== undefined) process.env.MY_GEMINI_API_KEY = prevAliasKey;
