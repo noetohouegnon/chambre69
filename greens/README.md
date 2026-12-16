@@ -1,142 +1,144 @@
-# Greens — Intelligence Financière Mondiale & Africaine
+# GREENS — Intelligence Financière Mondiale & Africaine
 
-**Greens** est une plateforme d’analyse et de suivi des marchés financiers mondiaux et africains (**BRVM**, **NGX**, **JSE**), conçue pour fonctionner sous un **budget strict de 0 FCFA** avec des données vérifiables, un comparateur **Greens vs TradingView** et une architecture collaborative à **2 agents** : **GREENS IA** (moteur quantitatif interne déterministe) et **Google Gemini** (seconde opinion externe, offre gratuite uniquement).
+GREENS est une plateforme personnelle d'analyse des marchés mondiaux et africains (BRVM, NGX, JSE).
+Elle fonctionne **à 0 FCFA, sans aucune clé API**, grâce à son moteur d'analyse autonome **GREENS IA**.
+Google Gemini peut être ajouté comme seconde opinion facultative.
 
-> **Avertissement méthodologique :** Greens est un outil éducatif et analytique. Une analyse reste une hypothèse datée, jamais une certitude. Les ordres du simulateur sont purement fictifs (`SIMULATION_VIRTUELLE`), les indices internes (confiance, incertitude, convergence) sont heuristiques et non calibrés, et aucune recommandation personnalisée d’investissement n’est formulée.
-
----
-
-## Architecture (2 Agents · 5 Étapes)
-
-```text
-+-----------------------------------------------------------------------+
-|                       FRONTEND REACT + VITE                           |
-|  Vue · Marchés · Greens vs TradingView · Portefeuille · IA · History  |
-+----------------------------------+------------------------------------+
-                                   | HTTP JSON + Bearer (mémoire JS)
-                                   v
-+-----------------------------------------------------------------------+
-|                  SERVEUR EXPRESS + TYPESCRIPT                         |
-|  Auth HMAC-SHA256 · Rate limit · Validation · Redaction secrets       |
-+---------------+-----------------------------------+-------------------+
-                |                                   |
-                v                                   v
-+-------------------------------+   +-----------------------------------+
-|     DONNÉES DE MARCHÉ         |   |    COLLABORATION 2 AGENTS         |
-| - Frankfurter / BCE FX (260j) |   |                                   |
-| - Alpha Vantage (EOD option.) |   | 1. GREENS IA (local déterministe) |
-| - Finnhub / FMP (optionnels)  |   |    -> Dossier JSON 12 sections    |
-| - Import CSV TradingView      |   |    -> SMA/EMA/RSI/MACD/Bollinger  |
-| - GNews (actu différée 12h)   |   | 2. Google Gemini (offre gratuite) |
-| - BRVM/NGX/JSE : CSV requis   |   |    -> Seconde opinion structurée  |
-|   en mode réel (0 fiction)    |   |    -> Cache SHA-256 (TTL local)   |
-+---------------+---------------+   | 3. Confrontation + Objections     |
-                |                   |    3b. Révision Gemini (option.)  |
-                v                   | 4. Validation finale (anti-inflat)|
-+-------------------------------+   | 5. Rapport consolidé + suivi      |
-|  PERSISTANCE (JSON / PG RLS)  |   |    + CostGuard (RPM/RPD, 0 FCFA)  |
-+-------------------------------+   +-----------------------------------+
-```
-
-- **Aucun connecteur tiers payant** : uniquement **GREENS IA** (local) et **Google Gemini** (`@google/genai`, offre gratuite).
-- **Autonomie totale de GREENS IA** : si Gemini est désactivé, non configuré, en erreur réseau ou en quota épuisé, GREENS IA produit l’analyse complète et indique explicitement *« analyse réalisée sans seconde opinion »*, sans jamais fabriquer de réponse externe.
-- **Cache local par empreinte SHA-256 (`AnalysisCache`)** : lorsque l’actif, l’historique, les dépêches, la dernière comparaison TradingView et les paramètres sont inchangés, un nouvel appel retourne le résultat mis en cache (`fromCache: true`, `0` appel Gemini), sauf si l’option *Ignorer le cache local* est cochée.
-- **Garde-fous locaux ≠ garantie de facturation** : les compteurs RPM/RPD de `CostGuard` sont des garde-fous locaux approximatifs et **ne constituent pas une garantie de gratuité du fournisseur Google Gemini**. Vérifiez toujours votre console Google AI Studio et vos paramètres de facturation.
+> **Avertissement.** GREENS est un outil d'analyse et d'apprentissage. Les analyses sont des hypothèses
+> datées, jamais des certitudes. Les scores de confiance sont des **estimations heuristiques non calibrées**.
+> Le portefeuille est **100 % virtuel** : aucun ordre n'est jamais transmis à une bourse ou à un courtier.
 
 ---
 
-## Fournisseurs connectés & Budget 0 FCFA
+## 1. Démarrage rapide (local, 0 FCFA)
 
-| Source | Type | Clé requise | Fréquence / Couverture |
-|---|---|---|---|
-| **Frankfurter / BCE** | Devises FX (12 paires dont `EURUSD`, `USDXOF`) | Non | Quotidien (`1D`), jusqu’à 260 points (~320 j) en 1 appel — permet SMA 20/50/200, RSI 14, MACD immédiatement |
-| **Import CSV OHLCV** | Actions, indices, ETF, FX, **BRVM / NGX / JSE** | Non | Export TradingView ou source officielle (détection auto du symbole, bourse, devise, intervalle, fuseau et trous) |
-| **Alpha Vantage** | ETF/actions US (`SPY`, `QQQ`, `DIA`...) | `MARKET_DATA_API_KEY` | Fin de séance (`EOD`, non temps réel) |
-| **Finnhub / FMP** | Connecteurs optionnels | `FINNHUB_API_KEY` / `FMP_API_KEY` | Selon offre gratuite activée |
-| **GNews** | Actualités financières | `NEWS_API_KEY` | Différé (~12 h en offre gratuite) |
-| **ExchangeRate-API** | Taux FX de conversion | `FX_API_KEY` | Vérification parité fixe `EUR/XOF = 655.957` |
-| **Google Gemini** | Agent 2 (seconde opinion) | `MY_GEMINI_API_KEY` ou `GEMINI_API_KEY` | Offre gratuite uniquement, garde-fou `CostGuard` |
-
-> Les bourses **BRVM**, **NGX** et **JSE** ne disposent pas d’API publique gratuite temps réel connectée : en mode réel, elles restent honnêtement marquées `unconnected` tant que vous n’importez pas une série CSV OHLCV officielle.
-
----
-
-## Variables d’environnement
-
-Copiez `.env.example` vers `.env.local` (ordre de priorité strict : `process.env` > `.env.local` > `.env`). Ne publiez jamais `.env.local`.
-
-| Variable | Rôle | Obligatoire |
-|---|---|---|
-| `SESSION_SECRET` | Clé HMAC-SHA256 de signature des jetons opérateur (≥ 32 caractères) | **Oui en prod** |
-| `DATABASE_URL` | Chaîne PostgreSQL (TLS strict en prod, sinon JSON local `.data/`) | **Oui en prod** |
-| `ALLOW_LOCAL_JSON_STORE` | Autorise le stockage JSON local en prod si `true` | Non |
-| `ADMIN_PASSCODE` | Code d’accès opérateur (12–128 car., 3 classes) | Optionnel (sinon bootstrap) |
-| `BOOTSTRAP_SETUP_TOKEN` | Jeton serveur pour initialiser le premier code opérateur | Si `ADMIN_PASSCODE` absent |
-| `MY_GEMINI_API_KEY` / `GEMINI_API_KEY` | Clé serveur Google Gemini (offre gratuite uniquement) | Pour activer Gemini |
-| `GEMINI_ENABLED` | Active/désactive Gemini (`true` par défaut) | Non |
-| `GEMINI_MODEL` | Nom de modèle gratuit autorisé (**ne jamais y coller une clé API**) | Non |
-| `GEMINI_FREE_RPM_LIMIT` / `GEMINI_FREE_RPD_LIMIT` | Plafonds locaux RPM / RPD Gemini (défaut `10` / `200`) | Non |
-| `AI_BUDGET_FCFA` | Budget API IA maximal en FCFA (`0` par défaut) | Non (`0`) |
-| `AI_CACHE_TTL_SECONDS` | Durée du cache d’analyse en secondes (`900` = 15 min) | Non |
-| `MULTI_AGENT_EXECUTION_MODE` | `quota_saver` (recommandé) ou `full` | Non |
-| `AI_REQUEST_TIMEOUT_MS` | Timeout uniforme par appel IA en ms (défaut `18000`) | Non |
-| `MARKET_DATA_API_KEY` | Clé Alpha Vantage (EOD) | Optionnel |
-| `NEWS_API_KEY` | Clé GNews | Optionnel |
-| `FX_API_KEY` | Clé ExchangeRate-API | Optionnel |
-| `FINNHUB_API_KEY` / `FMP_API_KEY` | Clés optionnelles de marché | Optionnel |
-| `TRUST_PROXY_HOPS` / `APP_URL` | Configuration proxy inverse et validation `Origin` | En production |
-
----
-
-## Lancement sur PC Windows (PowerShell)
-
-1. **Installer Node.js 20+ LTS** depuis le site officiel [nodejs.org](https://nodejs.org/) et ouvrir **PowerShell** dans le dossier du projet Greens.
-2. **Créer le fichier `.env.local`** à partir du modèle :
-   ```powershell
-   Copy-Item .env.example .env.local
-   notepad .env.local
-   ```
-3. **Renseigner au minimum** dans `.env.local` :
-   - `BOOTSTRAP_SETUP_TOKEN` (une chaîne aléatoire de 20+ caractères) pour créer votre code opérateur au premier lancement.
-   - `MY_GEMINI_API_KEY` (optionnel : sans clé, GREENS IA fonctionne seul à 100 %).
-   - Vérifiez que `GEMINI_MODEL` est **vide ou commenté** (ou contient uniquement un nom de modèle, jamais une clé API).
-4. **Installer les dépendances** :
-   ```powershell
-   npm install
-   ```
-5. **Démarrer en mode développement** :
-   ```powershell
-   npm run dev
-   ```
-   Puis ouvrez `http://localhost:3000` dans votre navigateur.
-6. **Ou compiler et démarrer en mode production** :
-   ```powershell
-   npm run build
-   $env:NODE_ENV="production"
-   npm start
-   ```
-
----
-
-## Exporter un CSV depuis TradingView et l’importer dans Greens
-
-1. Ouvrez **TradingView** (web ou Desktop) et affichez l’actif souhaité (ex. `FX:EURUSD`, `NASDAQ:AAPL` ou `NYSE:SPY`).
-2. Sélectionnez l’intervalle souhaité (ex. **1D**).
-3. *(Optionnel)* Ajoutez vos indicateurs sur le graphique (**SMA 20**, **SMA 50**, **SMA 200**, **RSI 14**, **MACD**) : TradingView les inclut dans l’export CSV.
-4. Dézoomez le graphique afin d’afficher au moins **60 à 260 bougies** (200+ bougies sont nécessaires pour calculer la SMA 200).
-5. Cliquez sur la flèche à côté du nom de votre mise en page (en haut à droite) → **Exporter les données du graphique…**.
-6. Choisissez le format d’heure **ISO** (ou Unix) et enregistrez le fichier sans le renommer (ex. `NASDAQ_AAPL, 1D.csv` ou `FX_EURUSD, 1D.csv`).
-7. Dans Greens, ouvrez **Greens vs TradingView** (accessible en 1 clic depuis *Vue*, *Marchés* ou *Intelligence IA*).
-8. Déverrouillez votre session opérateur, puis :
-   - **Onglet 1 — Importer CSV OHLCV** : ajoute la série dans Greens pour l’analyser avec GREENS IA et Gemini (le symbole, la bourse, la devise et l’intervalle sont détectés automatiquement depuis le nom du fichier ou la colonne `symbol`).
-   - **Onglet 2 — Comparer CSV TV** : compare directement l’export TradingView face aux données actives de Greens (écarts absolu et relatif sur prix, SMA 20/50/200, RSI 14, MACD et volatilité, avec blocage `NON_COMPARABLE` si l’actif, l’intervalle ou la période diffèrent).
-
----
-
-## Commandes de vérification
+Prérequis : **Node.js 22** (ou plus récent) et npm.
 
 ```bash
-npm run lint     # Vérification TypeScript (tsc --noEmit)
-npm test         # Suite complète de tests automatisés
-npm run build    # Build frontend Vite (dist/) + serveur (dist-server/server.js)
+cd greens
+npm ci                 # installe exactement les versions du package-lock.json
+cp .env.example .env   # facultatif : tout fonctionne sans clé
+npm run dev            # http://localhost:3000
 ```
+
+### Créer votre compte administrateur (une seule fois)
+
+1. Sur **la machine qui exécute GREENS**, ouvrez <http://localhost:3000>.
+2. Cliquez sur **« Créer le compte »** (en haut à droite).
+3. L'identifiant `eyram` est proposé (variable `INITIAL_ADMIN_USERNAME`) ; saisissez et confirmez votre mot de passe
+   (12 à 128 caractères, plusieurs types de caractères, sans l'identifiant).
+4. Vous êtes connecté. **L'initialisation est alors définitivement fermée** : plus personne ne peut créer de compte.
+
+Alternative en ligne de commande (serveur distant, hébergement derrière un proxy) :
+
+```bash
+npm run admin:create            # demande l'identifiant et le mot de passe (saisie masquée)
+```
+
+- Changer le mot de passe : **Découvrir → Paramètres → Compte administrateur** (les autres sessions sont révoquées).
+- Mot de passe oublié : `npm run admin:reset-password` sur le serveur.
+- Le mot de passe est haché en **Argon2id** (64 Mio, 3 passes) ; il n'est jamais stocké ni journalisé en clair.
+
+### Mode production (build)
+
+```bash
+npm run build
+NODE_ENV=production SESSION_SECRET="<48+ caractères aléatoires>" DATABASE_URL="postgres://..." npm start
+# ou, en mono-poste sans PostgreSQL : ALLOW_LOCAL_JSON_STORE=true
+```
+
+Générer un secret : `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
+
+---
+
+## 2. Ce qui fonctionne sans aucune clé
+
+| Fonction | Source | Nature des données |
+|---|---|---|
+| Indices S&P 500, Dow Jones, Nasdaq Composite, Nikkei 225 | FRED (St. Louis Fed) | **Clôture** journalière (J-1 environ) |
+| Pétrole WTI, Brent, gaz naturel Henry Hub | FRED / EIA | **Clôture** spot journalière |
+| 12 paires de change (EUR, USD, XOF, ZAR, JPY, GBP…) | BCE via Frankfurter | **Référence** quotidienne BCE |
+| Conversion de devises du portefeuille (NGN inclus) | BCE + open.er-api.com | Référence quotidienne |
+| Taux Fed / Trésor US 10 ans / BCE | FRED, BCE | Historique officiel |
+| Actualités (BCE, Fed, France 24 ×2, BBC ×2, AllAfrica) | Flux RSS publics | Articles réels, liens sources |
+| BRVM, NGX, JSE et toute autre valeur | **Import CSV OHLCV** (TradingView, bulletins officiels) | **Importé** |
+| GREENS IA, 8 rôles multi-agents, indicateurs, backtest, fiabilité | Calcul local | — |
+
+**Aucune cotation temps réel n'est disponible gratuitement** : GREENS ne prétend jamais le contraire.
+Pour BRVM, NGX et JSE, aucune API publique gratuite et autorisée n'existe ; l'interface l'indique et
+propose l'import CSV. L'indice de référence d'une place africaine n'est affiché que si sa propre série
+a été importée (jamais déduit du cours d'une action).
+
+Le mode **Démo** (Paramètres) affiche un jeu de données fictif, clairement étiqueté « DÉMO », isolé du mode réel.
+
+---
+
+## 3. Clés facultatives (offres gratuites)
+
+| Variable | Service | Apport |
+|---|---|---|
+| `MARKET_DATA_API_KEY` | Alpha Vantage (25 req/jour) | Clôtures SPY, QQQ, DIA |
+| `NEWS_API_KEY` | GNews | Actualités supplémentaires (différées) |
+| `FX_API_KEY` | ExchangeRate-API | Change alternatif |
+| `GEMINI_API_KEY` | Google AI Studio | Seconde opinion IA (désactivable) |
+| `FINNHUB_API_KEY`, `FMP_API_KEY`, `TWELVE_DATA_API_KEY` | Offres gratuites | Connecteurs optionnels (licence d'affichage à vérifier) |
+
+Une clé présente n'est **jamais** considérée comme une preuve de connectivité : utilisez
+**Paramètres → Exploitation → Vérifier les services** ou **Gouvernance IA → Tester la connexion**.
+Le budget IA reste à 0 FCFA (`AI_BUDGET_FCFA=0`) : aucun appel payant n'est possible.
+
+Toutes les variables sont documentées dans [`.env.example`](./.env.example).
+
+---
+
+## 4. Espaces de l'application
+
+| Espace | Accès |
+|---|---|
+| Vue générale | **Vue** |
+| Marchés mondiaux / africains, fiche entreprise, analytique, Greens vs TradingView | **Marchés** |
+| Portefeuille virtuel (démo et réel séparés) | **Portefeuille** |
+| GREENS IA, système multi-agents, historique | **Intelligence IA** |
+| Actualités, surveillance & alertes, paramètres, gouvernance IA, exploitation | **Découvrir** |
+
+Analytique (Marchés → Analytique) : risque/rendement, secteurs, devises, calendrier, **backtest**
+(comparaison des 3 stratégies) et **Fiabilité GREENS IA** (évaluation hors échantillon).
+
+---
+
+## 5. Commandes
+
+| Commande | Rôle |
+|---|---|
+| `npm run dev` | Serveur de développement (API + interface) |
+| `npm run build` / `npm start` | Build de production / démarrage |
+| `npm run lint` | Vérification TypeScript |
+| `npm test` | Tests automatisés |
+| `npm run e2e` | Scénario de bout en bout sur un serveur démarré (`BASE`, `E2E_USER`, `E2E_PASS`) |
+| `npm run admin:create` / `admin:reset-password` | Compte administrateur |
+| `npm run backup` / `backup:verify -- <f>` / `backup:restore -- <f>` | Sauvegardes |
+
+Tests PostgreSQL réels : `TEST_DATABASE_URL=postgres://.../greens_test npm test` (base dédiée dont le nom contient « test »).
+
+---
+
+## 6. Sauvegardes
+
+- **Interface** : Paramètres → Exploitation → **Exporter une sauvegarde** (JSON avec empreinte SHA-256).
+- **Serveur** : `npm run backup` → `.data/backups/` (permissions 0600). Avec `BACKUP_PASSPHRASE`, le fichier est chiffré (AES-256-GCM).
+- **Vérifier** : `npm run backup:verify -- fichier` (détecte toute modification).
+- **Restaurer** : `npm run backup:restore -- fichier [--with-portfolios] [--with-settings]`
+  (une sauvegarde de l'état actuel est faite avant ; restauration non destructive et idempotente).
+- Le compte administrateur et les sessions ne sont jamais exportés ni restaurés.
+- Avec PostgreSQL, complétez par `pg_dump` (voir [docs/TECHNIQUE.md](./docs/TECHNIQUE.md)).
+
+---
+
+## 7. Sécurité (résumé)
+
+Sessions par jeton signé HMAC-SHA256 (24 h, révocables), Argon2id, verrouillage après 5 échecs + limiteur
+(10 tentatives / 15 min), contrôle d'origine sur les mutations, en-têtes de sécurité et CSP en production,
+blocage des chemins sensibles (`.env`, `.git`, `.data`…), validation stricte des entrées, masquage des
+secrets dans les journaux, aucune clé exposée au navigateur, RLS PostgreSQL refusant tout accès `anon`/`authenticated`.
+
+Documentation détaillée : [docs/TECHNIQUE.md](./docs/TECHNIQUE.md) · Rapport de validation : [walkthrough.md](./walkthrough.md)

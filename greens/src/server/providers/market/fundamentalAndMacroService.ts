@@ -6,7 +6,14 @@ import type {
   MarketAsset,
 } from '../../../shared/types.ts';
 
-const SEC_USER_AGENT = 'GreensPlatform/1.0 (research@greens-finance.org)';
+// La SEC demande un User-Agent identifiant l'utilisateur (idéalement avec un e-mail de contact).
+// Aucune adresse fictive : renseignez SEC_CONTACT_EMAIL pour respecter pleinement leur politique d'accès.
+function secUserAgent(): string {
+  const email = process.env.SEC_CONTACT_EMAIL?.trim();
+  return email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    ? `GREENS personal research tool ${email}`
+    : 'GREENS personal research tool (local)';
+}
 const FRED_FEDFUNDS_URL = 'https://fred.stlouisfed.org/graph/fredgraph.csv?id=FEDFUNDS';
 const FRED_DGS10_URL = 'https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10';
 const ECB_MRR_URL =
@@ -266,7 +273,7 @@ export class FundamentalAndMacroService {
       const res = await fetchImpl(url, {
         signal: controller.signal,
         headers: {
-          'User-Agent': SEC_USER_AGENT,
+          'User-Agent': secUserAgent(),
           Accept: 'application/json',
         },
       });
