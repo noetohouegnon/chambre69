@@ -243,6 +243,27 @@ async function startServer() {
 
   app.use(createSensitivePathGuardMiddleware());
 
+  // Mesure des temps de réponse et des erreurs par route API (surveillance technique)
+  const { defaultMonitoring } = await import('./src/server/services/monitoring/monitoringService.ts');
+  app.use('/api', (req, res, next) => {
+    const started = process.hrtime.bigint();
+    res.on('finish', () => {
+      const ms = Number(process.hrtime.bigint() - started) / 1e6;
+      const routePath = (req as express.Request & { route?: { path?: string } }).route?.path;
+      const label = `${req.method} /api${routePath ?? req.path}`;
+      defaultMonitoring.recordRequest(label, res.statusCode, ms);
+      if (res.statusCode >= 500) {
+        defaultMonitoring.recordError({
+          route: label,
+          status: res.statusCode,
+          message: res.statusMessage || 'Erreur serveur',
+          correlationId: (req as express.Request & { correlationId?: string }).correlationId,
+        });
+      }
+    });
+    next();
+  });
+
   app.use('/api', (req, res, next) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     res.setHeader('Pragma', 'no-cache');

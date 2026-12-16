@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Globe2, Lock, Save, Server, XCircle } from 'lucide-react';
 import { AdminAccountPanel } from './AdminAccountPanel.tsx';
+import { OperationsPanel } from './OperationsPanel.tsx';
 import type {
   AnalysisHorizon,
   AppSettings,
@@ -140,6 +141,8 @@ export function SettingsView({
       {authenticated && onChangePassword && (
         <AdminAccountPanel username={username} onChangePassword={onChangePassword} />
       )}
+
+      {authenticated && <OperationsPanel />}
 
       <section className="rounded-xl bg-white border border-slate-200/90 overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">

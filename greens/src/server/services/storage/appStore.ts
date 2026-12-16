@@ -574,6 +574,18 @@ export class AppStore {
     }
   }
 
+  /** État complet (sauvegarde). */
+  async loadFullState(): Promise<PersistedStore> {
+    await this.init();
+    return this.adapter.load(buildDefaultPersistedStore);
+  }
+
+  /** Écriture transactionnelle de l'état complet (restauration). */
+  async saveFullState(state: PersistedStore): Promise<void> {
+    await this.init();
+    await this.adapter.save(state);
+  }
+
   async close(): Promise<void> {
     await this.adapter.close();
   }

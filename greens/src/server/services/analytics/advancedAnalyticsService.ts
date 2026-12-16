@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import type {
   BacktestRequest,
   BacktestResult,
@@ -771,6 +772,32 @@ export function runBacktest(
   const wins = trades.filter((t) => t.pnl > 0).length;
   const winRatePct = trades.length > 0 ? r2((wins / trades.length) * 100) : null;
 
+  // Sortino : écart-type des seuls rendements négatifs (cible 0 %), annualisé sur 252 séances.
+  let sortinoRatio: number | null = null;
+  if (stratRets.length >= 20) {
+    const mean = stratRets.reduce((sum, v) => sum + v, 0) / stratRets.length;
+    const downside = Math.sqrt(stratRets.reduce((sum, v) => sum + Math.min(0, v) ** 2, 0) / stratRets.length);
+    if (downside > 1e-8) sortinoRatio = r2((mean / downside) * Math.sqrt(252));
+  }
+  // Profit factor : gains bruts / pertes brutes des transactions clôturées.
+  const grossProfit = trades.filter((t) => t.pnl > 0).reduce((sum, t) => sum + t.pnl, 0);
+  const grossLoss = -trades.filter((t) => t.pnl < 0).reduce((sum, t) => sum + t.pnl, 0);
+  const profitFactor = trades.length === 0 || grossLoss === 0 ? null : r2(grossProfit / grossLoss);
+  const reproducibilityKey = crypto
+    .createHash('sha256')
+    .update(
+      JSON.stringify({
+        symbol: asset.symbol,
+        strategy: request.strategy,
+        feeBps: request.feeBps,
+        slippageBps: request.slippageBps,
+        initialCapital: request.initialCapital,
+        bars: bars.map((b) => [b.date, b.open, b.close]),
+      })
+    )
+    .digest('hex')
+    .slice(0, 16);
+
   // Sous-échantillonnage propre à <= 250 points pour le graphique
   const step = Math.max(1, Math.ceil(fullCurve.length / 250));
   const equityCurve = fullCurve.filter((_, idx) => idx % step === 0 || idx === fullCurve.length - 1);
@@ -788,6 +815,16 @@ export function runBacktest(
       cagrPct,
       maxDrawdownPct,
       historicalSharpeRatio,
+      sortinoRatio,
+      profitFactor,
+      profitFactorNote:
+        trades.length === 0
+          ? 'Aucune transaction clôturée.'
+          : grossLoss === 0
+            ? 'Aucune transaction perdante : profit factor non défini (division par zéro).'
+            : undefined,
+      openPositionAtEnd: openTrade !== null,
+      reproducibilityKey,
       winRatePct,
       tradesCount: trades.length,
       feeBps: request.feeBps,
@@ -807,7 +844,23 @@ export function runBacktest(
       equityCurve,
       trades: trades.slice(-80),
       disclaimer:
-        'Simulation historique rétrospective (ratio de Sharpe historique, taux sans risque 0 %). Les performances passées ne préjugent pas des performances futures ; ceci ne constitue pas un conseil en investissement.',
+        'Simulation historique rétrospective (Sharpe et Sortino historiques, taux sans risque 0 % ; une position encore ouverte en fin de période est valorisée mais exclue du taux de réussite et du profit factor). Même série + mêmes paramètres = même clé de reproductibilité. Les performances passées ne préjugent pas des performances futures ; ceci ne constitue pas un conseil en investissement.',
     },
   };
+}
+
+/** Exécute les trois stratégies sur la même série et les mêmes frais pour comparaison directe. */
+export function compareBacktestStrategies(
+  asset: MarketAsset,
+  base: Omit<BacktestRequest, 'strategy'>
+): { results: BacktestResult[]; errors: Array<{ strategy: BacktestStrategyId; error: string }> } {
+  const results: BacktestResult[] = [];
+  const errors: Array<{ strategy: BacktestStrategyId; error: string }> = [];
+  for (const strategy of Object.keys(STRATEGY_LABELS) as BacktestStrategyId[]) {
+    const run = runBacktest(asset, { ...base, strategy } as BacktestRequest);
+    if (run.ok) results.push(run.result);
+    else errors.push({ strategy, error: run.error });
+  }
+  results.sort((a, b) => b.totalReturnPct - a.totalReturnPct);
+  return { results, errors };
 }

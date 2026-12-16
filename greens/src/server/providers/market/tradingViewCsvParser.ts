@@ -658,6 +658,15 @@ export function parseTradingViewOhlcvCsv(
         ? `Mixte (${Array.from(detectedTimezones).join(', ')}) → normalisé UTC`
         : 'UTC (par défaut)');
 
+  // Conservation des MAX_STORED_CANDLES bougies les plus récentes (≈ 20 ans en journalier).
+  const MAX_STORED_CANDLES = 5000;
+  const stored = candles.slice(-MAX_STORED_CANDLES);
+  if (stored.length < candles.length) {
+    warnings.push(
+      `Fichier de ${candles.length} bougies : seules les ${stored.length} plus récentes sont conservées et analysées (à partir du ${stored[0].timestamp.slice(0, 10)}).`
+    );
+  }
+
   const dataset: ImportedOhlcvDataset = {
     id: `csv-${cleanSymbol.toLowerCase().replace(/[^a-z0-9]/g, '-')}-${crypto.randomBytes(3).toString('hex')}`,
     symbol: cleanSymbol,
@@ -677,11 +686,12 @@ export function parseTradingViewOhlcvCsv(
     autoDetectedSymbol,
     autoDetectedInterval,
     importedAt: new Date().toISOString(),
-    periodStart: candles[0].timestamp,
-    periodEnd: candles[candles.length - 1].timestamp,
-    barCount: candles.length,
+    periodStart: stored[0].timestamp,
+    periodEnd: stored[stored.length - 1].timestamp,
+    barCount: stored.length,
+    ...(stored.length < candles.length ? { originalBarCount: candles.length } : {}),
     validationWarnings: warnings,
-    candles: candles.slice(-500),
+    candles: stored,
     ...(latestTvIndicators ? { latestTvIndicators } : {}),
   };
 

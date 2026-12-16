@@ -86,12 +86,14 @@ import {
   verifyGeminiModelAccess,
 } from '../services/ai/geminiService.ts';
 import { AI_ROLE_DEFINITIONS } from '../services/ai/specializedRoles.ts';
+import { runWalkForwardEvaluation, type WalkForwardReport } from '../services/ai/walkForwardEvaluation.ts';
 import { computeTechnicalIndicatorsForAsset } from '../services/ai/technicalIndicators.ts';
 import type { AIProviderService } from '../services/ai/types.ts';
 import {
   buildCurrencyAnalysis,
   buildFinancialCalendar,
   buildSectorAnalysis,
+  compareBacktestStrategies,
   computePortfolioAnalytics,
   runBacktest,
 } from '../services/analytics/advancedAnalyticsService.ts';
@@ -105,6 +107,8 @@ import { evaluateTradingViewComparison } from '../services/market/tradingViewCom
 import { AppStore, getAppStore } from '../services/storage/appStore.ts';
 import { PersistenceError } from '../services/storage/persistenceAdapter.ts';
 import { MarketSurveillanceService } from '../services/surveillance/marketSurveillanceService.ts';
+import { defaultMonitoring } from '../services/monitoring/monitoringService.ts';
+import { createBackup, verifyBackup } from '../services/backup/backupService.ts';
 import { redactSensitiveText } from '../utils/redact.ts';
 
 export interface ApiRouterDeps {
@@ -2545,6 +2549,170 @@ export function createApiRouter(deps: ApiRouterDeps = {}): Router {
       }
     }
   );
+
+  router.post(
+    '/analytics/backtest/compare',
+    requireAuth,
+    limiters.mutation.middleware,
+    async (req, res) => {
+      const parsed = validateBacktestBody({ ...(req.body ?? {}), strategy: 'sma_crossover' });
+      if (!parsed.ok) {
+        res.status(400).json({ error: parsed.error, code: 'VALIDATION_ERROR' });
+        return;
+      }
+      try {
+        const settings = await store.getSettings();
+        const asset = await resolveAssetBySymbol(
+          parsed.data.symbol,
+          settings.marketProviderMode,
+          settings.cacheTtlSeconds
+        );
+        if (!asset) {
+          res.status(404).json({
+            error: `Actif « ${parsed.data.symbol} » introuvable ou sans série historique disponible.`,
+            code: 'ASSET_NOT_FOUND',
+          });
+          return;
+        }
+        const { strategy: _ignored, ...base } = parsed.data;
+        const comparison = compareBacktestStrategies(asset, base);
+        if (comparison.results.length === 0) {
+          res.status(422).json({ error: comparison.errors.map((e) => e.error).join(' | '), code: 'INSUFFICIENT_HISTORY' });
+          return;
+        }
+        res.json({ symbol: asset.symbol, dataSource: asset.dataSourceLabel, isDemo: asset.isDemo, ...comparison });
+      } catch (err) {
+        const message = err instanceof Error ? redactSensitiveText(err.message) : 'Erreur de comparaison.';
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  // Évaluation chronologique hors échantillon de la posture GREENS IA (walk-forward)
+  router.post('/ai/walk-forward', requireAuth, limiters.mutation.middleware, async (req, res) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const symbol = typeof body.symbol === 'string' ? body.symbol.trim().toUpperCase() : '';
+    if (!/^[A-Z0-9._:-]{1,20}$/.test(symbol)) {
+      res.status(400).json({ error: 'Symbole invalide (ou « ALL » pour tous les actifs réels).', code: 'VALIDATION_ERROR' });
+      return;
+    }
+    const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+    const opts = { horizonBars: num(body.horizonBars), stepBars: num(body.stepBars), minTrainBars: num(body.minTrainBars) };
+    try {
+      const settings = await store.getSettings();
+      let assets: MarketAsset[] = [];
+      if (symbol === 'ALL') {
+        const dir = await buildGlobalMarketsDirectory(settings.marketProviderMode, settings.cacheTtlSeconds, { datasetStore });
+        assets = dir.instruments.map((i) => i.asset).filter((a): a is MarketAsset => Boolean(a && !a.isDemo));
+      } else {
+        const one = await resolveAssetBySymbol(symbol, settings.marketProviderMode, settings.cacheTtlSeconds);
+        if (one) assets = [one];
+      }
+      if (assets.length === 0) {
+        res.status(404).json({ error: `Aucun actif avec série historique pour « ${symbol} ».`, code: 'ASSET_NOT_FOUND' });
+        return;
+      }
+      const reports: WalkForwardReport[] = [];
+      const skipped: Array<{ symbol: string; reason: string }> = [];
+      for (const asset of assets.slice(0, 40)) {
+        const run = runWalkForwardEvaluation(asset, opts);
+        if (run.ok) reports.push(run.report);
+        else skipped.push({ symbol: asset.symbol, reason: run.error });
+      }
+      const byCategory: Record<string, { assets: number; calls: number; hits: number; accuracyPct: number | null }> = {};
+      for (const r of reports) {
+        const c = (byCategory[r.category] ??= { assets: 0, calls: 0, hits: 0, accuracyPct: null });
+        c.assets += 1;
+        c.calls += r.directionalCalls;
+        c.hits += r.hits;
+        c.accuracyPct = c.calls ? Number(((c.hits / c.calls) * 100).toFixed(2)) : null;
+      }
+      res.json({ generatedAt: new Date().toISOString(), reports, skipped, byCategory });
+    } catch (err) {
+      const message = err instanceof Error ? redactSensitiveText(err.message) : 'Erreur d’évaluation.';
+      res.status(500).json({ error: message });
+    }
+  });
+
+  // État des services, des fournisseurs et journal technique (administrateur)
+  router.get('/monitoring', requireAuth, async (_req, res) => {
+    const STALE_EOD_MS = 4 * 86400_000;
+    const now = Date.now();
+    const isStale = (iso?: string) => !iso || now - Date.parse(iso) > STALE_EOD_MS;
+    const timed = async <T,>(fn: () => Promise<T>) => {
+      const t0 = Date.now();
+      try {
+        return { ok: true as const, value: await fn(), ms: Date.now() - t0 };
+      } catch (err) {
+        return { ok: false as const, error: err instanceof Error ? redactSensitiveText(err.message) : 'erreur', ms: Date.now() - t0 };
+      }
+    };
+    const [db, fred, fx, news] = await Promise.all([
+      timed(() => store.verifyConnection()),
+      timed(() => defaultFredAdapter.fetchAssets()),
+      timed(() => defaultFrankfurterAdapter.fetchFxAssets(300)),
+      timed(() => publicRssProvider.getNews({ region: 'ALL' })),
+    ]);
+    const providers = [
+      {
+        id: 'database',
+        name: `Persistance (${store.getStorageInfo().backend})`,
+        status: db.ok && db.value.ok ? 'ok' : 'down',
+        detail: db.ok ? (db.value.ok ? `latence ${db.value.latencyMs} ms` : db.value.error) : db.error,
+      },
+      {
+        id: 'fred',
+        name: 'FRED (clôtures)',
+        status: !fred.ok || fred.value.assets.length === 0 ? (fred.ok && fred.value.status === 'DISABLED' ? 'disabled' : 'down') : fred.value.assets.some((a) => isStale(a.lastUpdated) || a.isStale) ? 'stale' : 'ok',
+        detail: fred.ok ? `${fred.value.assets.length} séries · ${fred.value.error ?? 'aucune erreur'}` : fred.error,
+        latestDataAt: fred.ok ? fred.value.assets.map((a) => a.sessionDate).sort().at(-1) : undefined,
+      },
+      {
+        id: 'ecb_fx',
+        name: 'Frankfurter / BCE (change)',
+        status: !fx.ok || fx.value.assets.length === 0 ? 'down' : fx.value.assets.some((a) => a.isStale || isStale(a.lastUpdated)) ? 'stale' : 'ok',
+        detail: fx.ok ? `${fx.value.assets.length} paires · ${fx.value.error ?? fx.value.status}` : fx.error,
+        latestDataAt: fx.ok ? fx.value.assets[0]?.sessionDate : undefined,
+      },
+      {
+        id: 'rss_news',
+        name: 'Actualités RSS publiques',
+        status: !news.ok ? 'down' : news.value.articles.length === 0 ? 'down' : 'ok',
+        detail: news.ok ? `${news.value.providerName} · ${news.value.articles.length} articles` : news.error,
+        sources: news.ok ? news.value.sourcesStatus : undefined,
+      },
+      {
+        id: 'alpha_vantage',
+        name: 'Alpha Vantage (clé gratuite)',
+        status: process.env.MARKET_DATA_API_KEY?.trim() ? 'configured' : 'not_configured',
+        detail: process.env.MARKET_DATA_API_KEY?.trim() ? 'clé présente (connectivité non garantie)' : 'MARKET_DATA_API_KEY absente',
+      },
+      {
+        id: 'gemini',
+        name: 'Gemini (seconde opinion facultative)',
+        status: process.env.GEMINI_API_KEY?.trim() ? 'configured' : 'not_configured',
+        detail: process.env.GEMINI_API_KEY?.trim() ? 'clé présente : utilisez « Tester la connexion » pour vérifier le modèle' : 'GEMINI_API_KEY absente — GREENS IA fonctionne seul',
+      },
+    ];
+    const alerts = providers
+      .filter((p) => p.status === 'down' || p.status === 'stale')
+      .map((p) => `${p.name} : ${p.status === 'down' ? 'indisponible' : 'données périmées'} (${p.detail ?? ''})`);
+    res.json({ generatedAt: new Date().toISOString(), alerts, providers, runtime: defaultMonitoring.getSnapshot() });
+  });
+
+  // Export de sauvegarde (téléchargement, sans secrets d'authentification). La restauration se fait
+  // en ligne de commande sur le serveur (npm run backup:restore) pour rester dans un contexte contrôlé.
+  router.get('/admin/backup', requireAuth, async (_req, res) => {
+    try {
+      const backup = await createBackup(store, datasetStore);
+      const check = verifyBackup(backup);
+      res.setHeader('Content-Disposition', `attachment; filename="greens-backup-${backup.createdAt.slice(0, 10)}.json"`);
+      res.json({ ...backup, ...(check.ok ? {} : { warning: check.error }) });
+    } catch (err) {
+      const message = err instanceof Error ? redactSensitiveText(err.message) : 'Export impossible.';
+      res.status(500).json({ error: message });
+    }
+  });
 
   return router;
 }

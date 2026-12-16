@@ -1231,13 +1231,14 @@ export class PostgresPersistenceAdapter implements PersistenceAdapter {
 
       for (const entry of entries) {
         await client.query(
-          `INSERT INTO virtual_portfolio_accounts (id, portfolio_mode, initial_cash_usd, cash_usd, updated_at)
-           VALUES ($1, $2, $3, $4, $5)
+          `INSERT INTO virtual_portfolio_accounts (id, portfolio_mode, initial_cash_usd, cash_usd, updated_at, reset_baseline_at)
+           VALUES ($1, $2, $3, $4, $5, $6)
            ON CONFLICT (portfolio_mode) DO UPDATE SET
              initial_cash_usd = EXCLUDED.initial_cash_usd,
              cash_usd = EXCLUDED.cash_usd,
-             updated_at = EXCLUDED.updated_at`,
-          [entry.id, entry.mode, entry.pf.initialCashUsd, entry.pf.cashUsd, entry.pf.updatedAt]
+             updated_at = EXCLUDED.updated_at,
+             reset_baseline_at = EXCLUDED.reset_baseline_at`,
+          [entry.id, entry.mode, entry.pf.initialCashUsd, entry.pf.cashUsd, entry.pf.updatedAt, entry.pf.resetBaselineAt ?? null]
         );
 
         await client.query(`DELETE FROM virtual_portfolio_positions WHERE portfolio_mode = $1`, [

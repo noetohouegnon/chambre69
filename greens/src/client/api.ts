@@ -101,6 +101,40 @@ function persistToken(token: string | null): void {
     // stockage indisponible : le jeton reste en mémoire uniquement
   }
 }
+export interface MonitoringApiResponse {
+  generatedAt: string;
+  alerts: string[];
+  providers: Array<{ id: string; name: string; status: string; detail?: string; latestDataAt?: string }>;
+  runtime: {
+    startedAt: string;
+    uptimeSeconds: number;
+    memoryMb: { rss: number; heapUsed: number };
+    totalRequests: number;
+    total5xx: number;
+    routes: Array<{ route: string; count: number; avgMs: number; p95Ms: number; errors5xx: number }>;
+    recentErrors: Array<{ at: string; route: string; status: number; message: string }>;
+  };
+}
+
+export interface WalkForwardApiResponse {
+  generatedAt: string;
+  reports: Array<{
+    symbol: string;
+    category: string;
+    evaluations: number;
+    directionalCalls: number;
+    directionalAccuracyPct: number | null;
+    naiveAlwaysUpAccuracyPct: number | null;
+    binomialPValue: number | null;
+    stabilityRangePct: number | null;
+    verdict: string;
+    calibration: { applicable: false; reason: string };
+    limitations: string[];
+  }>;
+  skipped: Array<{ symbol: string; reason: string }>;
+  byCategory: Record<string, { assets: number; calls: number; hits: number; accuracyPct: number | null }>;
+}
+
 let memoryAuthToken: string | null = readStoredToken();
 function setToken(token: string | null): void {
   memoryAuthToken = token;
@@ -438,6 +472,19 @@ export const apiClient = {
     }),
   getPortfolioAnalytics: () =>
     requestJson<PortfolioAnalyticsReport>('/api/portfolio/analytics'),
+  getMonitoring: () => requestJson<MonitoringApiResponse>('/api/monitoring'),
+  downloadBackup: () =>
+    requestJson<{ createdAt: string; integrity: { algorithm: string; hash: string } }>('/api/admin/backup'),
+  runWalkForward: (body: { symbol: string; horizonBars?: number; stepBars?: number }) =>
+    requestJson<WalkForwardApiResponse>('/api/ai/walk-forward', { method: 'POST', body: JSON.stringify(body) }),
+  compareBacktests: (body: Omit<BacktestRequest, 'strategy'>) =>
+    requestJson<{
+      symbol: string;
+      dataSource: string;
+      isDemo: boolean;
+      results: BacktestResult[];
+      errors: Array<{ strategy: string; error: string }>;
+    }>('/api/analytics/backtest/compare', { method: 'POST', body: JSON.stringify(body) }),
   runBacktest: (body: BacktestRequest) =>
     requestJson<BacktestResult>('/api/analytics/backtest', {
       method: 'POST',

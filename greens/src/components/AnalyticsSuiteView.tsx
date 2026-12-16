@@ -29,10 +29,11 @@ import type {
   RiskReturnComparisonRow,
   SectorAnalysisRow,
 } from '../shared/types.ts';
+import { WalkForwardPanel } from './WalkForwardPanel.tsx';
 import { apiClient } from '../client/api.ts';
 import { formatDateTimeFr, formatPercent, isSafeExternalUrl } from '../client/formatters.ts';
 
-type SubTab = 'risk_return' | 'sectors' | 'currencies' | 'calendar' | 'backtest';
+type SubTab = 'risk_return' | 'sectors' | 'currencies' | 'calendar' | 'backtest' | 'reliability';
 
 interface AnalyticsSuiteViewProps {
   authenticated: boolean;
@@ -71,11 +72,12 @@ export function AnalyticsSuiteView({
   const [btSlipBps, setBtSlipBps] = useState(5);
   const [btLoading, setBtLoading] = useState(false);
   const [btResult, setBtResult] = useState<BacktestResult | null>(null);
+  const [btComparison, setBtComparison] = useState<BacktestResult[] | null>(null);
 
   useEffect(() => {
     let active = true;
     const loadTab = async () => {
-      if (tab === 'backtest') return;
+      if (tab === 'backtest' || tab === 'reliability') return;
       setLoading(true);
       setError(null);
       try {
@@ -166,6 +168,30 @@ export function AnalyticsSuiteView({
     }
   };
 
+  const handleCompareBacktests = async () => {
+    if (!authenticated) {
+      onRequestAuth('Connectez-vous pour comparer les stratégies.');
+      return;
+    }
+    setBtLoading(true);
+    setError(null);
+    try {
+      const res = await apiClient.compareBacktests({
+        symbol: btSymbol.trim().toUpperCase(),
+        initialCapital: btCapital,
+        feeBps: btFeeBps,
+        slippageBps: btSlipBps,
+      });
+      setBtComparison(res.results);
+      if (res.errors.length) setError(res.errors.map((e) => e.error).join(' | '));
+    } catch (err) {
+      setBtComparison(null);
+      setError(err instanceof Error ? err.message : 'Échec de la comparaison.');
+    } finally {
+      setBtLoading(false);
+    }
+  };
+
   const scatterData = riskRows
     .filter((r) => r.volatilityPct !== null && r.historicalReturnPct !== null)
     .map((r) => ({
@@ -181,6 +207,7 @@ export function AnalyticsSuiteView({
     { id: 'currencies', label: 'Devises (XOF/NGN/ZAR)' },
     { id: 'calendar', label: 'Calendrier financier' },
     { id: 'backtest', label: 'Backtesting' },
+    { id: 'reliability', label: 'Fiabilité GREENS IA' },
   ];
 
   return (
@@ -525,6 +552,10 @@ export function AnalyticsSuiteView({
       )}
 
       {/* 5. Backtesting */}
+      {tab === 'reliability' && (
+        <WalkForwardPanel authenticated={Boolean(authenticated)} onRequestAuth={onRequestAuth} />
+      )}
+
       {tab === 'backtest' && (
         <div className="space-y-6">
           <form
@@ -601,18 +632,62 @@ export function AnalyticsSuiteView({
               {btLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 text-[#C9F270]" />}
               Simuler
             </button>
+            <button
+              type="button"
+              disabled={btLoading}
+              onClick={() => void handleCompareBacktests()}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 font-semibold disabled:opacity-60"
+            >
+              Comparer les 3 stratégies
+            </button>
           </form>
+
+          {btComparison && btComparison.length > 0 && (
+            <section className="rounded-xl bg-white border border-slate-200/90 overflow-x-auto">
+              <table className="w-full text-xs">
+                <caption className="text-left px-4 pt-3 pb-2 font-semibold text-slate-900">
+                  Comparaison sur la même série et les mêmes frais (classée par rendement total)
+                </caption>
+                <thead className="bg-slate-50 text-slate-500">
+                  <tr>
+                    {['Stratégie', 'Rendement', 'Annualisé', 'Drawdown max', 'Sharpe', 'Sortino', 'Réussite', 'Transactions', 'Profit factor', 'Buy & Hold'].map((h) => (
+                      <th key={h} scope="col" className="px-3 py-2 text-left font-medium whitespace-nowrap">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="font-mono tabular-nums">
+                  {btComparison.map((r) => (
+                    <tr key={r.strategy} className="border-t border-slate-100">
+                      <th scope="row" className="px-3 py-2 text-left font-sans font-semibold text-slate-900">{r.strategyLabel}</th>
+                      <td className="px-3 py-2">{formatPercent(r.totalReturnPct)}</td>
+                      <td className="px-3 py-2">{r.cagrPct !== null ? formatPercent(r.cagrPct) : 'N/D'}</td>
+                      <td className="px-3 py-2">{r.maxDrawdownPct.toFixed(2)} %</td>
+                      <td className="px-3 py-2">{r.historicalSharpeRatio?.toFixed(2) ?? 'N/D'}</td>
+                      <td className="px-3 py-2">{r.sortinoRatio?.toFixed(2) ?? 'N/D'}</td>
+                      <td className="px-3 py-2">{r.winRatePct !== null ? `${r.winRatePct.toFixed(0)} %` : '—'}</td>
+                      <td className="px-3 py-2">{r.tradesCount}</td>
+                      <td className="px-3 py-2" title={r.profitFactorNote}>{r.profitFactor?.toFixed(2) ?? 'N/D'}</td>
+                      <td className="px-3 py-2">{formatPercent(r.benchmark.totalReturnPct)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          )}
 
           {btResult && (
             <div className="space-y-5">
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 text-xs">
                 {[
                   ['Rendement strat.', formatPercent(btResult.totalReturnPct)],
                   ['Buy & Hold', formatPercent(btResult.benchmark.totalReturnPct)],
                   ['CAGR', btResult.cagrPct !== null ? formatPercent(btResult.cagrPct) : 'N/D (<60j)'],
                   ['Drawdown max', `${btResult.maxDrawdownPct.toFixed(2)} %`],
                   ['Sharpe historique', btResult.historicalSharpeRatio !== null ? btResult.historicalSharpeRatio.toFixed(2) : 'N/D'],
-                  ['Win rate / Trades', `${btResult.winRatePct !== null ? `${btResult.winRatePct.toFixed(0)}%` : '—'} (${btResult.tradesCount})`],
+                  ['Sortino', btResult.sortinoRatio !== null ? btResult.sortinoRatio.toFixed(2) : 'N/D'],
+                  ['Profit factor', btResult.profitFactor !== null ? btResult.profitFactor.toFixed(2) : 'N/D'],
+                  ['Réussite / Transactions', `${btResult.winRatePct !== null ? `${btResult.winRatePct.toFixed(0)}%` : '—'} (${btResult.tradesCount})`],
+                  ['Clé de reproductibilité', btResult.reproducibilityKey],
                 ].map(([label, val]) => (
                   <div key={label} className="rounded-xl bg-white border border-slate-200/90 p-4">
                     <div className="text-slate-500 text-[11px]">{label}</div>

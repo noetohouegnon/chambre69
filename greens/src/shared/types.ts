@@ -73,6 +73,8 @@ export interface ImportedOhlcvDataset {
   periodStart: string;
   periodEnd: string;
   barCount: number;
+  /** Nombre de bougies du fichier d'origine si seules les plus récentes ont été conservées. */
+  originalBarCount?: number;
   validationWarnings: string[];
   candles: OhlcvCandle[];
   latestTvIndicators?: TradingViewCsvIndicatorColumns;
@@ -1673,6 +1675,11 @@ export interface BacktestResult {
   cagrPct: number | null;
   maxDrawdownPct: number;
   historicalSharpeRatio: number | null;
+  sortinoRatio: number | null;
+  profitFactor: number | null;
+  profitFactorNote?: string;
+  openPositionAtEnd: boolean;
+  reproducibilityKey: string;
   winRatePct: number | null;
   tradesCount: number;
   feeBps: number;
