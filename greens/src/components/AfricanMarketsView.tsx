@@ -164,10 +164,12 @@ export function AfricanMarketsView({
                   <div className="font-mono tabular-nums text-lg font-semibold">
                     {ex.coverage.coverageStatus === 'unconnected'
                       ? 'Non connecté'
-                      : formatPrice(ex.benchmarkValue, ex.currency)}
+                      : ex.benchmarkAvailable === false
+                        ? 'Indice non importé'
+                        : formatPrice(ex.benchmarkValue, ex.currency)}
                   </div>
                 </div>
-                {ex.coverage.coverageStatus !== 'unconnected' && (
+                {ex.coverage.coverageStatus !== 'unconnected' && ex.benchmarkAvailable !== false && (
                   <span
                     className={`font-mono tabular-nums text-xs font-semibold ${
                       isSelected

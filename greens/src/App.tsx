@@ -1239,9 +1239,11 @@ export default function App() {
                           <span className="text-lg font-semibold font-mono tabular-nums text-slate-900">
                             {ex.coverage.coverageStatus === 'unconnected'
                               ? 'Non connecté'
-                              : formatPrice(ex.benchmarkValue, ex.currency)}
+                              : ex.benchmarkAvailable === false
+                                ? 'Indice non importé'
+                                : formatPrice(ex.benchmarkValue, ex.currency)}
                           </span>
-                          {ex.coverage.coverageStatus !== 'unconnected' && (
+                          {ex.coverage.coverageStatus !== 'unconnected' && ex.benchmarkAvailable !== false && (
                             <span
                               className={`text-xs font-mono tabular-nums font-semibold ${
                                 pos ? 'text-emerald-700' : 'text-rose-600'

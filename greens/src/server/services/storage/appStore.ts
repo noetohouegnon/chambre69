@@ -569,8 +569,11 @@ export class AppStore {
       if (snts) await this.executeVirtualOrder(snts, 'ACHAT', 40, 'demo');
       if (npn) await this.executeVirtualOrder(npn, 'ACHAT', 6, 'demo');
     } else if (seedDefaultPositions && marketMode === 'live') {
-      const spy = referenceAssets.find((a) => a.symbol === 'SPY' && !a.isDemo);
-      if (spy) await this.executeVirtualOrder(spy, 'ACHAT', 5, 'live');
+      // Position d'exemple sur une cotation réelle disponible (SPY via Alpha Vantage, sinon S&P 500 FRED).
+      const ref =
+        referenceAssets.find((a) => a.symbol === 'SPY' && !a.isDemo) ??
+        referenceAssets.find((a) => a.symbol === 'SP500' && !a.isDemo);
+      if (ref) await this.executeVirtualOrder(ref, 'ACHAT', ref.symbol === 'SPY' ? 5 : 0.5, 'live');
     }
   }
 

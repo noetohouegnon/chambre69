@@ -209,7 +209,7 @@ export class LiveExchangeRateProvider implements ExchangeRateProvider {
         isStale,
         supportedCurrencies: [...SUPPORTED_CURRENCIES],
         parityNotes: [`Contrôle parité fixe EUR/XOF (${EUR_TO_XOF_FIXED_PARITY}) actif.`],
-        message: 'Clé serveur FX_API_KEY détectée : conversions USD, EUR, XOF, NGN, ZAR en direct.',
+        message: 'Clé serveur FX_API_KEY détectée : conversions USD, EUR, XOF, NGN, ZAR via ExchangeRate-API (fréquence de mise à jour selon votre offre, quotidienne en gratuit).',
       };
     }
 

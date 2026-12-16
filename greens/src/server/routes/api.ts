@@ -787,7 +787,16 @@ export function createApiRouter(deps: ApiRouterDeps = {}): Router {
       ): AfricanExchangeOverview => {
         const assets = importedAfrica.filter((a) => a.region === code);
         const hasImported = assets.length > 0;
-        const lead = assets[0];
+        // L'indice de référence n'est affiché QUE si une série de cet indice a été importée :
+        // le cours d'une action importée n'est jamais présenté comme la valeur de l'indice.
+        const normalize = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const benchmarkAliases: Record<string, string[]> = {
+          BRVM: ['BRVMC', 'BRVMCOMPOSITE', 'BRVMCI', 'BRVM'],
+          NGX: ['NGXASI', 'ASI', 'NGXALLSHARE', 'NGSEINDEX', 'NGSEINDX'],
+          JSE: ['JSETOP40', 'TOP40', 'J200', 'JTOPI', 'JALSH', 'JSEALSI'],
+        };
+        const aliases = new Set([normalize(benchmarkSymbol), ...(benchmarkAliases[code] ?? [])]);
+        const lead = assets.find((a) => aliases.has(normalize(a.symbol.replace(/\.(BRVM|NGX|JSE)$/i, ''))));
         return {
           code,
           fullName,
@@ -798,6 +807,8 @@ export function createApiRouter(deps: ApiRouterDeps = {}): Router {
           benchmarkName,
           benchmarkValue: lead ? lead.price : 0,
           benchmarkChangePercent: lead ? lead.changePercent : 0,
+          benchmarkAvailable: Boolean(lead),
+          ...(lead ? { benchmarkAsOf: lead.sessionDate ?? lead.lastUpdated } : {}),
           tradingHours,
           marketStatusLabel: hasImported
             ? `${assets.length} série(s) importée(s) via CSV OHLCV`
@@ -2036,7 +2047,11 @@ export function createApiRouter(deps: ApiRouterDeps = {}): Router {
       const activeMarket = resolveMarketProvider(marketMode);
 
       let allAssets: MarketAsset[] = datasetStore.listAssets();
-      if (marketMode === 'demo' || seed) {
+      if (marketMode === 'live' && seed) {
+        const fredRes = await defaultFredAdapter.fetchAssets().catch(() => ({ assets: [] as MarketAsset[] }));
+        allAssets = dedupeAssetsBySymbol([allAssets, fredRes.assets]);
+      }
+      if (marketMode === 'demo' || (seed && !allAssets.some((a) => a.symbol === 'SP500'))) {
         try {
           const marketAssets = await activeMarket.getAllAssets(settings.cacheTtlSeconds);
           allAssets = dedupeAssetsBySymbol([allAssets, marketAssets]);

@@ -233,6 +233,9 @@ export interface AfricanExchangeOverview {
   benchmarkSymbol: string;
   benchmarkName: string;
   benchmarkValue: number;
+  /** false : aucune série de l'indice disponible (la valeur 0 ne doit jamais être affichée). */
+  benchmarkAvailable?: boolean;
+  benchmarkAsOf?: string;
   benchmarkChangePercent: number;
   tradingHours: string;
   marketStatusLabel: string;

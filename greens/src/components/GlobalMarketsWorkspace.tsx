@@ -421,14 +421,14 @@ export function GlobalMarketsWorkspace({
         </section>
       ) : (
         <>
-          {/* Flux Devises BCE en direct (0 FCFA) */}
+          {/* Taux de référence BCE (0 FCFA, quotidien) */}
           {directory.liveFxAssets.length > 0 && (
             <section className="rounded-xl bg-white border border-slate-200/90 p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Globe2 className="w-4 h-4 text-[#103025]" />
                   <h3 className="text-sm font-semibold text-slate-900">
-                    Devises clés & parités BCE en direct (Frankfurter Open Data · 0 FCFA)
+                    Devises clés & taux de référence BCE du dernier jour ouvré (Frankfurter · 0 FCFA · non temps réel)
                   </h3>
                 </div>
                 <span className="text-[11px] font-mono text-slate-500">
