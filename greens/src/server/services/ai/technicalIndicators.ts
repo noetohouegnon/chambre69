@@ -187,7 +187,8 @@ function detectSupportResistance(
   lows: number[],
   closes: number[]
 ): { supportLevels: number[]; resistanceLevels: number[] } {
-  if (closes.length < 5) {
+  // Niveaux non justifiés sur moins de 20 séances : aucun support/résistance publié.
+  if (closes.length < 20) {
     return { supportLevels: [], resistanceLevels: [] };
   }
   const swingLows: number[] = [];
@@ -313,6 +314,11 @@ export function computeTechnicalIndicatorsFromSeries(options: {
   }
 
   const { supportLevels, resistanceLevels } = detectSupportResistance(highs, lows, closes);
+  if (barCount < 20) {
+    insufficientIndicators.push(`Supports/résistances requièrent >= 20 bougies (${barCount} reçues)`);
+  } else if (!candles) {
+    insufficientIndicators.push('Supports/résistances estimés sur clôtures uniquement (pas de Haut/Bas disponibles)');
+  }
 
   let trendDirection: TechnicalIndicatorsSnapshot['trendDirection'] = 'Données insuffisantes';
   if (barCount >= 10) {
@@ -340,13 +346,13 @@ export function computeTechnicalIndicatorsFromSeries(options: {
   let volumeAverage20: number | null = null;
   let latestVolume: number | null = null;
   let volumeRatio: number | null = null;
-  if (volumes.length >= 5) {
+  if (volumes.length >= 20) {
     const slice = volumes.slice(-20);
     volumeAverage20 = round2(slice.reduce((a, b) => a + b, 0) / slice.length);
     latestVolume = volumes[volumes.length - 1];
     volumeRatio = volumeAverage20 > 0 ? round2(latestVolume / volumeAverage20) : null;
   } else {
-    insufficientIndicators.push('Volume moyen indisponible (< 5 bougies avec volume)');
+    insufficientIndicators.push(`Volume moyen 20 indisponible (${volumes.length} bougie(s) avec volume, 20 requises)`);
   }
 
   const returnOverBars = (lookback: number): number | null => {
