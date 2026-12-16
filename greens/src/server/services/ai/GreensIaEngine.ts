@@ -474,10 +474,17 @@ export class GreensIaEngine {
           : `Consolidation latérale attendue entre ${supportRef} et ${resistanceRef} ${asset.currency} dans l’attente de données complémentaires.`;
 
     const expectedDirectionOrThreshold = `Support clé : ${supportRef} ${asset.currency} | Résistance clé : ${resistanceRef} ${asset.currency}`;
+    const hasSupport = indicators.supportLevels.length > 0;
+    const hasResistance = indicators.resistanceLevels.length > 0;
+    const volumeClause = indicators.volumeAverage20 !== null ? ' avec volume supérieur à la moyenne 20 séances' : '';
     const invalidationConditions = [
-      `Cassure nette en clôture sous ${supportRef} ${asset.currency} (invalidation haussière).`,
-      `Franchissement confirmé au-dessus de ${resistanceRef} ${asset.currency} avec volume supérieur à la moyenne (invalidation baissière).`,
-      'Publication d’un écart de cotation significatif lors de la comparaison TradingView.',
+      hasSupport
+        ? `Clôture sous le support ${supportRef} ${asset.currency} (pivot récent sous le cours actuel ${asset.price}) : invalide le scénario constructif.`
+        : `Aucun support identifiable sous le cours actuel sur 120 séances : repère provisoire = plus bas 5 séances ${asset.dayLow} ${asset.currency}.`,
+      hasResistance
+        ? `Clôture au-dessus de la résistance ${resistanceRef} ${asset.currency}${volumeClause} : invalide le scénario prudent.`
+        : `Aucune résistance identifiable au-dessus du cours actuel sur 120 séances (cours proche de ses plus hauts) : repère provisoire = plus haut 5 séances ${asset.dayHigh} ${asset.currency}.`,
+      'Écart de cotation significatif constaté lors d’une comparaison avec une source indépendante (ex. export TradingView).',
     ];
 
     const volScore =
@@ -557,7 +564,7 @@ export class GreensIaEngine {
       dataReliability,
       confidenceScore,
       uncertaintyScore,
-      confidenceJustification: `Score (${confidenceScore}/100) déterminé par la fiabilité des données (${dataReliability}), la profondeur (${indicators.barCount} barres) et ${contradictorySignals.length} signal(aux) contradictoire(s).`,
+      confidenceJustification: `Score heuristique de confiance ${confidenceScore}/100 (estimation non calibrée sur des résultats historiques : ce n’est pas une probabilité), déterminé par la fiabilité des données (${dataReliability}), la profondeur (${indicators.barCount} barres) et ${contradictorySignals.length} signal(aux) contradictoire(s).`,
       scenario,
       expectedDirectionOrThreshold,
       invalidationConditions,
@@ -621,7 +628,7 @@ export class GreensIaEngine {
         ],
         confidenceInflationBlocked: false,
         confidenceAdjustmentReason:
-          'Mode autonome GREENS IA (analyse réalisée sans seconde opinion Gemini) : incertitude majorée (+10 pts) par prudence.',
+          'Mode autonome GREENS IA (analyse réalisée sans seconde opinion Gemini) : confiance réduite de 4 pts et incertitude majorée de 10 pts par prudence.',
         finalConfidenceScore: Math.max(15, greensIa.confidenceScore - 4),
         finalUncertaintyScore: Math.min(95, greensIa.uncertaintyScore + 10),
       };
@@ -1007,7 +1014,11 @@ export class GreensIaEngine {
         dataReliability: greensIa.dataReliability,
         confidenceScore: confrontation.finalConfidenceScore,
         uncertaintyScore: confrontation.finalUncertaintyScore,
-        confidenceJustification: `${greensIa.confidenceJustification} ${confrontation.confidenceAdjustmentReason}`,
+        confidenceJustification: `${greensIa.confidenceJustification} ${confrontation.confidenceAdjustmentReason}${
+          confrontation.finalConfidenceScore !== greensIa.confidenceScore
+            ? ` Score final retenu : ${confrontation.finalConfidenceScore}/100 (score initial GREENS IA ${greensIa.confidenceScore}/100).`
+            : ''
+        }`,
         verifiedSources: citations,
         disclaimer:
           'Analyse informative à budget 0 FCFA produite par GREENS IA (moteur déterministe) et, lorsqu’il est disponible, Google Gemini (partenaire LLM gratuit). Ne constitue jamais un conseil d’investissement personnalisé.',

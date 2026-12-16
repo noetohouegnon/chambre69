@@ -114,3 +114,18 @@ test('Données insuffisantes : aucun indicateur produit sans le nombre de séanc
   const empty = computeTechnicalIndicatorsFromSeries({ history: [], interval: '1D' });
   assert.equal(empty.latestClose, null);
 });
+
+test('Supports sous le cours actuel et résistances au-dessus, plus proches d’abord', () => {
+  // Série qui a beaucoup baissé : les anciens pivots élevés ne doivent pas devenir des « supports ».
+  const vals = [
+    ...Array.from({ length: 150 }, (_, i) => 200 + 10 * Math.sin(i / 4)),
+    ...Array.from({ length: 120 }, (_, i) => 120 - i * 0.3 + 4 * Math.sin(i / 3)),
+  ];
+  const snap = computeTechnicalIndicatorsFromSeries({ history: series(vals), interval: '1D' });
+  const last = vals.at(-1)!;
+  assert.ok(snap.supportLevels.every((v) => v < last), `supports ${snap.supportLevels} / cours ${last}`);
+  assert.ok(snap.resistanceLevels.every((v) => v > last), `résistances ${snap.resistanceLevels} / cours ${last}`);
+  assert.ok(snap.resistanceLevels.every((v) => v < 150), 'pas de résistance issue du régime ancien (> 120 séances)');
+  for (let i = 1; i < snap.supportLevels.length; i++) assert.ok(snap.supportLevels[i] < snap.supportLevels[i - 1]);
+  for (let i = 1; i < snap.resistanceLevels.length; i++) assert.ok(snap.resistanceLevels[i] > snap.resistanceLevels[i - 1]);
+});

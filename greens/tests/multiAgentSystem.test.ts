@@ -196,7 +196,10 @@ test('computeTechnicalIndicatorsForAsset : renvoie null + raisons explicites sur
   assert.ok(fullInd.atr14 !== null && fullInd.atr14 > 0);
   assert.ok(fullInd.volatilityAnnualizedPercent !== null && fullInd.volatilityAnnualizedPercent > 0);
   assert.ok(fullInd.maxDrawdownPercent !== null && fullInd.maxDrawdownPercent >= 0);
-  assert.ok(fullInd.supportLevels.length > 0 && fullInd.resistanceLevels.length > 0);
+  // Supports sous le cours, résistances au-dessus (une série haussière à ses plus hauts peut n'en avoir aucune).
+  assert.ok(fullInd.supportLevels.length + fullInd.resistanceLevels.length > 0);
+  assert.ok(fullInd.supportLevels.every((v) => v < fullInd.latestClose!));
+  assert.ok(fullInd.resistanceLevels.every((v) => v > fullInd.latestClose!));
   assert.ok(fullInd.volumeAverage20 !== null && fullInd.volumeRatio !== null);
 });
 

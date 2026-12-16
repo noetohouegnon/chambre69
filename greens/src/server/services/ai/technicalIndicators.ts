@@ -191,9 +191,13 @@ function detectSupportResistance(
   if (closes.length < 20) {
     return { supportLevels: [], resistanceLevels: [] };
   }
+  // Pivots (fractales 5 barres) sur les 120 dernières séances, situés par rapport au cours actuel :
+  // un support est SOUS la dernière clôture, une résistance AU-DESSUS. Les plus proches d'abord.
+  const latest = closes[closes.length - 1];
+  const from = Math.max(2, closes.length - 120);
   const swingLows: number[] = [];
   const swingHighs: number[] = [];
-  for (let i = 2; i < closes.length - 2; i += 1) {
+  for (let i = from; i < closes.length - 2; i += 1) {
     if (lows[i] <= lows[i - 1] && lows[i] <= lows[i - 2] && lows[i] <= lows[i + 1] && lows[i] <= lows[i + 2]) {
       swingLows.push(round4(lows[i]));
     }
@@ -201,14 +205,12 @@ function detectSupportResistance(
       swingHighs.push(round4(highs[i]));
     }
   }
-  if (swingLows.length === 0) {
-    swingLows.push(round4(Math.min(...lows.slice(-20))));
-  }
-  if (swingHighs.length === 0) {
-    swingHighs.push(round4(Math.max(...highs.slice(-20))));
-  }
-  const uniqueSupports = Array.from(new Set(swingLows)).sort((a, b) => b - a).slice(0, 3);
-  const uniqueResistances = Array.from(new Set(swingHighs)).sort((a, b) => a - b).slice(0, 3);
+  const uniqueSupports = Array.from(new Set(swingLows.filter((v) => v < latest)))
+    .sort((a, b) => b - a)
+    .slice(0, 3);
+  const uniqueResistances = Array.from(new Set(swingHighs.filter((v) => v > latest)))
+    .sort((a, b) => a - b)
+    .slice(0, 3);
   return { supportLevels: uniqueSupports, resistanceLevels: uniqueResistances };
 }
 
