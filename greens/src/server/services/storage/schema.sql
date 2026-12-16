@@ -77,7 +77,8 @@ CREATE TABLE IF NOT EXISTS virtual_portfolio_accounts (
   portfolio_mode TEXT NOT NULL DEFAULT 'demo' UNIQUE,
   initial_cash_usd NUMERIC(14, 2) NOT NULL DEFAULT 10000.00,
   cash_usd NUMERIC(14, 2) NOT NULL DEFAULT 10000.00 CHECK (cash_usd >= 0),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  reset_baseline_at TIMESTAMPTZ
 );
 
 CREATE TABLE IF NOT EXISTS virtual_portfolio_positions (

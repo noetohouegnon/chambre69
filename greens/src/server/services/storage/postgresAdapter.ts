@@ -391,7 +391,10 @@ export class PostgresPersistenceAdapter implements PersistenceAdapter {
           for (const migration of POSTGRES_MIGRATIONS) {
             const existingChecksum = appliedMap.get(migration.version);
             if (existingChecksum) {
-              if (existingChecksum !== migration.checksum) {
+              if (
+                existingChecksum !== migration.checksum &&
+                !migration.acceptedLegacyChecksums?.includes(existingChecksum)
+              ) {
                 throw new PersistenceError(
                   `Incohérence de migration SQL détectée pour « ${migration.version} » (checksum différent).`
                 );
@@ -520,8 +523,9 @@ export class PostgresPersistenceAdapter implements PersistenceAdapter {
       initial_cash_usd: string | number;
       cash_usd: string | number;
       updated_at: Date | string;
+      reset_baseline_at?: Date | string | null;
     }>(
-      `SELECT initial_cash_usd, cash_usd, updated_at
+      `SELECT initial_cash_usd, cash_usd, updated_at, reset_baseline_at
        FROM virtual_portfolio_accounts
        WHERE portfolio_mode = $1`,
       [mode]
@@ -568,8 +572,7 @@ export class PostgresPersistenceAdapter implements PersistenceAdapter {
               is_demo_fx_rate, execution_price_usd, total_usd, note
        FROM virtual_portfolio_transactions
        WHERE portfolio_mode = $1
-       ORDER BY created_at DESC
-       LIMIT 200`,
+       ORDER BY created_at DESC`,
       [mode]
     );
 
@@ -591,6 +594,14 @@ export class PostgresPersistenceAdapter implements PersistenceAdapter {
       cashUsd: accountRow ? Number(accountRow.cash_usd) : 10000,
       positions,
       transactions: this.mapTransactions(txRes.rows),
+      ...(accountRow?.reset_baseline_at
+        ? {
+            resetBaselineAt:
+              accountRow.reset_baseline_at instanceof Date
+                ? accountRow.reset_baseline_at.toISOString()
+                : String(accountRow.reset_baseline_at),
+          }
+        : {}),
       updatedAt: accountRow?.updated_at
         ? accountRow.updated_at instanceof Date
           ? accountRow.updated_at.toISOString()
@@ -724,7 +735,7 @@ export class PostgresPersistenceAdapter implements PersistenceAdapter {
     await this.init();
     const res = await this.queryScoped<{
       payload: HistoricalAnalysisRecord | string;
-    }>(`SELECT payload FROM historical_analyses ORDER BY created_at DESC LIMIT 200`);
+    }>(`SELECT payload FROM historical_analyses ORDER BY created_at DESC LIMIT 5000`);
     return res.rows.map((row) =>
       typeof row.payload === 'string'
         ? (JSON.parse(row.payload) as HistoricalAnalysisRecord)
@@ -811,7 +822,7 @@ export class PostgresPersistenceAdapter implements PersistenceAdapter {
     await this.init();
     const res = await this.queryScoped<{
       payload: TradingViewComparisonRecord | string;
-    }>(`SELECT payload FROM tradingview_comparisons ORDER BY created_at DESC LIMIT 200`);
+    }>(`SELECT payload FROM tradingview_comparisons ORDER BY created_at DESC LIMIT 5000`);
     return res.rows.map((row) =>
       typeof row.payload === 'string'
         ? (JSON.parse(row.payload) as TradingViewComparisonRecord)
@@ -1063,12 +1074,13 @@ export class PostgresPersistenceAdapter implements PersistenceAdapter {
     const accountId = mode === 'live' ? 2 : 1;
     return this.withTransaction(async (client) => {
       await client.query(
-        `INSERT INTO virtual_portfolio_accounts (id, portfolio_mode, initial_cash_usd, cash_usd, updated_at)
-         VALUES ($1, $2, $3, $3, $4)
+        `INSERT INTO virtual_portfolio_accounts (id, portfolio_mode, initial_cash_usd, cash_usd, updated_at, reset_baseline_at)
+         VALUES ($1, $2, $3, $3, $4, $4)
          ON CONFLICT (portfolio_mode) DO UPDATE SET
            initial_cash_usd = EXCLUDED.initial_cash_usd,
            cash_usd = EXCLUDED.cash_usd,
-           updated_at = EXCLUDED.updated_at`,
+           updated_at = EXCLUDED.updated_at,
+           reset_baseline_at = EXCLUDED.reset_baseline_at`,
         [accountId, mode, initialCashUsd, now]
       );
       await client.query(`DELETE FROM virtual_portfolio_positions WHERE portfolio_mode = $1`, [mode]);

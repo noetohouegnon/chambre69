@@ -447,9 +447,9 @@ export class AppStore {
       reconciliationDeltaUsd: reconciliation.deltaUsd,
       totalTransactionsCount: sortedTx.length,
       fxNotice: fxStatus.isDemoRate
-        ? `Portefeuille ${marketValuationMode === 'live' ? 'Live' : 'Démo'} isolé (10 000 USD initiaux). Taux FX statiques de développement actifs (FX_API_KEY absente).`
+        ? `Portefeuille ${marketValuationMode === 'live' ? 'Live' : 'Démo'} isolé (10 000 USD initiaux). Taux FX statiques de secours actifs (aucun fournisseur FX réel joignable) : valorisation indicative.`
         : fxStatus.configured
-          ? `Portefeuille ${marketValuationMode === 'live' ? 'Live' : 'Démo'} isolé (10 000 USD initiaux). Taux FX temps réel (${fxStatus.providerName}, MAJ ${fxStatus.asOf}).`
+          ? `Portefeuille ${marketValuationMode === 'live' ? 'Live' : 'Démo'} isolé (10 000 USD initiaux). Taux FX de référence : ${fxStatus.providerName} (au ${fxStatus.asOf.slice(0, 10)}).`
           : fxStatus.message,
       fxProviderStatus: fxStatus,
       positions,
@@ -532,8 +532,18 @@ export class AppStore {
         executionPriceUsd: unitPriceUsd,
         totalOrderUsd,
         note: asset.isDemo
-          ? `Transaction simulée (cours démo & FX ${conversion.quote.isDemoRate ? 'statique' : 'temps réel'})`
-          : `Transaction simulée (cours réel & FX ${conversion.quote.isDemoRate ? 'statique' : 'temps réel'})`,
+          ? `Transaction simulée (cours démo & FX ${conversion.quote.isDemoRate ? 'statique' : 'de référence'}) — aucun ordre transmis à une bourse`
+          : `Transaction simulée (cours réel ${
+              asset.freshnessStatus === 'END_OF_DAY' || asset.dataType === 'end_of_day_bar'
+                ? `de clôture du ${asset.sessionDate ?? 'dernier jour'}`
+                : asset.dataType === 'imported_ohlcv'
+                  ? 'importé (CSV)'
+                  : asset.dataType === 'fx_rate'
+                    ? 'de référence BCE'
+                    : 'différé'
+            } · ${asset.provider ?? asset.dataSourceLabel} · FX ${
+              conversion.quote.isDemoRate ? 'statique' : conversion.quote.providerName
+            }) — aucun ordre transmis à une bourse`,
       },
       marketMode
     );

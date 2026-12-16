@@ -7,7 +7,7 @@ ALTER TABLE virtual_portfolio_accounts ADD COLUMN IF NOT EXISTS portfolio_mode T
 DO $$
 BEGIN
   IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint WHERE conname = 'uq_virtual_portfolio_accounts_mode'
+    SELECT 1 FROM pg_constraint WHERE conname = 'uq_virtual_portfolio_accounts_mode' AND connamespace = current_schema()::regnamespace
   ) THEN
     ALTER TABLE virtual_portfolio_accounts ADD CONSTRAINT uq_virtual_portfolio_accounts_mode UNIQUE (portfolio_mode);
   END IF;
@@ -18,7 +18,7 @@ ALTER TABLE virtual_portfolio_positions DROP CONSTRAINT IF EXISTS virtual_portfo
 DO $$
 BEGIN
   IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint WHERE conname = 'virtual_portfolio_positions_pkey'
+    SELECT 1 FROM pg_constraint WHERE conname = 'virtual_portfolio_positions_pkey' AND connamespace = current_schema()::regnamespace
   ) THEN
     ALTER TABLE virtual_portfolio_positions ADD PRIMARY KEY (portfolio_mode, symbol);
   END IF;

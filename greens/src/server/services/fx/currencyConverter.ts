@@ -119,6 +119,70 @@ export class LiveExchangeRateProvider implements ExchangeRateProvider {
     return key && key.length > 0 ? key : undefined;
   }
 
+  private keylessRatesToUsd: Record<string, number> | null = null;
+  private keylessAsOf: string | null = null;
+  private keylessAtMs = 0;
+  private keylessInFlight: Promise<{ ratesToUsd: Record<string, number>; asOf: string }> | null = null;
+
+  /** Taux sans clé (BCE via Frankfurter + open.er-api.com pour NGN). Désactivables : FX_KEYLESS_ENABLED=false. */
+  private keylessEnabled(): boolean {
+    const flag = process.env.FX_KEYLESS_ENABLED?.trim().toLowerCase();
+    if (process.env.NODE_TEST_CONTEXT && flag !== 'true') return false;
+    return flag !== 'false';
+  }
+
+  private async fetchKeylessRatesToUsd(): Promise<{ ratesToUsd: Record<string, number>; asOf: string }> {
+    const now = Date.now();
+    if (this.keylessRatesToUsd && this.keylessAsOf && now - this.keylessAtMs < this.cacheTtlMs) {
+      return { ratesToUsd: this.keylessRatesToUsd, asOf: this.keylessAsOf };
+    }
+    if (!this.keylessInFlight) {
+      this.keylessInFlight = (async () => {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 10000);
+        try {
+          const resp = await globalThis.fetch(
+            'https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP,JPY,ZAR',
+            { signal: controller.signal }
+          );
+          if (!resp.ok) throw new Error(`Frankfurter/BCE indisponible (HTTP ${resp.status}).`);
+          const data = (await resp.json()) as { date?: string; rates?: Record<string, number> };
+          const ratesToUsd: Record<string, number> = { USD: 1 };
+          for (const cur of ['EUR', 'GBP', 'JPY', 'ZAR']) {
+            const perUsd = Number(data.rates?.[cur]);
+            if (!Number.isFinite(perUsd) || perUsd <= 0) throw new Error(`Taux BCE invalide pour ${cur}.`);
+            ratesToUsd[cur] = 1 / perUsd;
+          }
+          // XOF : parité fixe réglementaire avec l'euro.
+          ratesToUsd.XOF = ratesToUsd.EUR / EUR_TO_XOF_FIXED_PARITY;
+          // NGN : non publié par la BCE -> open.er-api.com (gratuit, sans clé, attribution requise).
+          try {
+            const ngnResp = await globalThis.fetch('https://open.er-api.com/v6/latest/USD', {
+              signal: controller.signal,
+            });
+            const ngnData = (await ngnResp.json()) as { result?: string; rates?: Record<string, number> };
+            const ngnPerUsd = Number(ngnData.rates?.NGN);
+            if (ngnData.result === 'success' && Number.isFinite(ngnPerUsd) && ngnPerUsd > 0) {
+              ratesToUsd.NGN = 1 / ngnPerUsd;
+            }
+          } catch {
+            // NGN restera indisponible : jamais de taux inventé.
+          }
+          const asOf = data.date ? `${data.date}T15:00:00.000Z` : new Date().toISOString();
+          this.keylessRatesToUsd = ratesToUsd;
+          this.keylessAsOf = asOf;
+          this.keylessAtMs = Date.now();
+          return { ratesToUsd, asOf };
+        } finally {
+          clearTimeout(timeout);
+        }
+      })().finally(() => {
+        this.keylessInFlight = null;
+      });
+    }
+    return this.keylessInFlight;
+  }
+
   private allowStaticFallback(): boolean {
     if (process.env.NODE_ENV !== 'production') return true;
     return process.env.ALLOW_DEMO_FX_RATES === 'true';
@@ -146,6 +210,23 @@ export class LiveExchangeRateProvider implements ExchangeRateProvider {
         supportedCurrencies: [...SUPPORTED_CURRENCIES],
         parityNotes: [`Contrôle parité fixe EUR/XOF (${EUR_TO_XOF_FIXED_PARITY}) actif.`],
         message: 'Clé serveur FX_API_KEY détectée : conversions USD, EUR, XOF, NGN, ZAR en direct.',
+      };
+    }
+
+    if (this.keylessEnabled() && true) {
+      const loaded = Boolean(this.keylessRatesToUsd);
+      return {
+        configured: true,
+        activeMode: 'live',
+        providerName: 'BCE (Frankfurter) + open.er-api.com — sans clé',
+        asOf: this.keylessAsOf ?? new Date().toISOString(),
+        isDemoRate: false,
+        isStale: this.keylessAsOf ? Date.now() - Date.parse(this.keylessAsOf) > 4 * 86400_000 : false,
+        supportedCurrencies: [...SUPPORTED_CURRENCIES],
+        parityNotes: [`Parité fixe réglementaire : 1 EUR = ${EUR_TO_XOF_FIXED_PARITY} XOF.`],
+        message: loaded
+          ? 'Taux de référence BCE du dernier jour ouvré (non temps réel), NGN via open.er-api.com.'
+          : 'Taux BCE sans clé : chargés à la première conversion (repli statique signalé en cas de panne réseau).',
       };
     }
 
@@ -298,9 +379,30 @@ export class LiveExchangeRateProvider implements ExchangeRateProvider {
       };
     }
 
+    if (this.keylessEnabled()) {
+      try {
+        const { ratesToUsd, asOf } = await this.fetchKeylessRatesToUsd();
+        const rate = ratesToUsd[code];
+        if (rate && Number.isFinite(rate) && rate > 0) {
+          return {
+            fromCurrency: code,
+            toCurrency: 'USD',
+            rate,
+            source: 'live_fx',
+            providerName: code === 'NGN' ? 'open.er-api.com (sans clé)' : 'BCE via Frankfurter (sans clé)',
+            asOf,
+            isDemoRate: false,
+            isStale: Date.now() - Date.parse(asOf) > 4 * 86400_000,
+          };
+        }
+      } catch {
+        // panne réseau : repli statique signalé ci-dessous (ou erreur si un taux réel est exigé)
+      }
+    }
+
     if (options.requireLive || !this.allowStaticFallback()) {
       const err = new Error(
-        `Taux de change réel requis pour ${code} mais FX_API_KEY est absente côté serveur.`
+        `Taux de change réel requis pour ${code} mais aucun fournisseur FX réel n’a répondu.`
       );
       (err as Error & { code?: string }).code = 'FX_PROVIDER_NOT_CONFIGURED';
       throw err;

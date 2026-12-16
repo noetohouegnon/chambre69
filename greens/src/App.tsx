@@ -1034,11 +1034,12 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleLogout}
-                title="Déconnecter la session opérateur"
+                title="Se déconnecter"
+                aria-label={`Se déconnecter (${authStatus.user?.username ?? 'administrateur'})`}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-50 border border-emerald-200 text-emerald-900 hover:bg-emerald-100 transition-colors whitespace-nowrap"
               >
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
-                <span className="hidden md:inline">Opérateur</span>
+                <span className="hidden md:inline">{authStatus.user?.username ?? 'Administrateur'}</span>
                 <LogOut className="w-3 h-3 text-emerald-700" />
               </button>
             ) : (
@@ -1049,7 +1050,8 @@ export default function App() {
                   pendingActionRef.current = null;
                   setAuthModalOpen(true);
                 }}
-                title="Déverrouiller les actions d'écriture"
+                title={authStatus && !authStatus.adminConfigured ? 'Créer le compte administrateur' : 'Se connecter'}
+                aria-label={authStatus && !authStatus.adminConfigured ? 'Créer le compte administrateur' : 'Se connecter'}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200/90 text-slate-700 hover:border-slate-300 transition-colors whitespace-nowrap"
               >
                 <Lock className="w-3.5 h-3.5 text-slate-600" />
@@ -1082,10 +1084,11 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveTab('portefeuille')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[#103025] hover:bg-[#164233] text-white transition-colors whitespace-nowrap shrink-0"
+              aria-label="Simuler un ordre virtuel"
+              className="inline-flex items-center gap-1.5 w-9 h-9 sm:w-auto sm:h-auto justify-center sm:px-4 sm:py-2 rounded-full text-xs font-semibold bg-[#103025] hover:bg-[#164233] text-white transition-colors whitespace-nowrap shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Simuler un ordre</span>
+              <span className="hidden sm:inline">Simuler un ordre</span>
             </button>
           </div>
         </div>
@@ -1187,7 +1190,7 @@ export default function App() {
                       onClick={() => setActiveTab('ia')}
                       className="px-3.5 py-2 rounded-lg bg-[#C9F270] hover:bg-[#d6f68c] text-[#103025] font-semibold transition-colors whitespace-nowrap"
                     >
-                      Analyser (GREENS IA + Gemini)
+                      Analyser avec GREENS IA
                     </button>
                   </div>
                 </div>
@@ -1447,7 +1450,7 @@ export default function App() {
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div>
                 <h1 className="font-display text-2xl font-bold text-slate-900">
-                  Intelligence artificielle · GREENS IA + Gemini (0 FCFA)
+                  Intelligence artificielle · GREENS IA autonome (Gemini facultatif, 0 FCFA)
                 </h1>
                 <p className="text-sm text-slate-500">
                   Protocole collaboratif à 2 agents en 5 étapes : indicateurs déterministes,

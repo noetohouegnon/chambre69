@@ -1053,7 +1053,7 @@ export function AiWorkspaceView({
                 ) : (
                   <>
                     <Sparkles className="w-4 h-4 text-[#C9F270]" />
-                    Lancer GREENS IA + Gemini
+                    Lancer GREENS IA + Gemini (si configuré)
                   </>
                 )}
               </button>

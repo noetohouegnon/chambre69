@@ -601,7 +601,7 @@ export function GlobalMarketsWorkspace({
                       className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-[#103025] hover:bg-[#164233] disabled:opacity-45 text-white transition-colors whitespace-nowrap shrink-0"
                     >
                       <Sparkles className="w-4 h-4 text-[#C9F270]" />
-                      Analyser (GREENS IA + Gemini)
+                      Analyser avec GREENS IA
                     </button>
                   </div>
                 </div>

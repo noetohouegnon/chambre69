@@ -4,6 +4,8 @@ export interface SqlMigration {
   version: string;
   description: string;
   checksum: string;
+  /** Sommes de contrôle d'anciennes versions équivalentes déjà appliquées (correctifs non destructifs). */
+  acceptedLegacyChecksums?: string[];
   sql: string;
 }
 
@@ -171,7 +173,7 @@ ALTER TABLE virtual_portfolio_accounts ADD COLUMN IF NOT EXISTS portfolio_mode T
 DO $$
 BEGIN
   IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint WHERE conname = 'uq_virtual_portfolio_accounts_mode'
+    SELECT 1 FROM pg_constraint WHERE conname = 'uq_virtual_portfolio_accounts_mode' AND connamespace = current_schema()::regnamespace
   ) THEN
     ALTER TABLE virtual_portfolio_accounts ADD CONSTRAINT uq_virtual_portfolio_accounts_mode UNIQUE (portfolio_mode);
   END IF;
@@ -182,7 +184,7 @@ ALTER TABLE virtual_portfolio_positions DROP CONSTRAINT IF EXISTS virtual_portfo
 DO $$
 BEGIN
   IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint WHERE conname = 'virtual_portfolio_positions_pkey'
+    SELECT 1 FROM pg_constraint WHERE conname = 'virtual_portfolio_positions_pkey' AND connamespace = current_schema()::regnamespace
   ) THEN
     ALTER TABLE virtual_portfolio_positions ADD PRIMARY KEY (portfolio_mode, symbol);
   END IF;
@@ -246,6 +248,9 @@ const SQL_005_ADMIN_USERNAME = `-- Migration 005 : Compte administrateur identif
 ALTER TABLE auth_credentials ADD COLUMN IF NOT EXISTS admin_username TEXT;
 ALTER TABLE auth_credentials ADD COLUMN IF NOT EXISTS password_updated_at TIMESTAMPTZ;`;
 
+const SQL_006_PORTFOLIO_RESET_BASELINE = `-- Migration 006 : Date de réinitialisation du portefeuille virtuel (réconciliation exacte du journal)
+ALTER TABLE virtual_portfolio_accounts ADD COLUMN IF NOT EXISTS reset_baseline_at TIMESTAMPTZ;`;
+
 function computeChecksum(sql: string): string {
   return crypto.createHash('sha256').update(sql.trim(), 'utf-8').digest('hex').slice(0, 16);
 }
@@ -267,6 +272,8 @@ export const POSTGRES_MIGRATIONS: SqlMigration[] = [
     version: '003_portfolio_mode_and_eval_columns',
     description: 'Isolation non destructive des portefeuilles virtuels demo et live',
     checksum: computeChecksum(SQL_003_PORTFOLIO_MODE),
+    // Version initiale : vérification de contrainte non limitée au schéma courant (corrigée).
+    acceptedLegacyChecksums: ['e58f5178190d416b'],
     sql: SQL_003_PORTFOLIO_MODE,
   },
   {
@@ -280,5 +287,11 @@ export const POSTGRES_MIGRATIONS: SqlMigration[] = [
     description: 'Identifiant administrateur et date de changement du mot de passe',
     checksum: computeChecksum(SQL_005_ADMIN_USERNAME),
     sql: SQL_005_ADMIN_USERNAME,
+  },
+  {
+    version: '006_portfolio_reset_baseline',
+    description: 'Date de réinitialisation du portefeuille pour une réconciliation exacte',
+    checksum: computeChecksum(SQL_006_PORTFOLIO_RESET_BASELINE),
+    sql: SQL_006_PORTFOLIO_RESET_BASELINE,
   },
 ];

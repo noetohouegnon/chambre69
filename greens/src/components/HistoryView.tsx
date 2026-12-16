@@ -144,7 +144,7 @@ export function HistoryView({
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="text-sm text-slate-600">
-          Suivi chronologique des analyses GREENS IA + Gemini ({records.length} archivées)
+          Suivi chronologique des analyses GREENS IA ({records.length} archivées)
         </div>
         <div className="relative w-full sm:w-72">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
