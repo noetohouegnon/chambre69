@@ -256,6 +256,8 @@ async function startServer() {
     next();
   });
 
+  // Import CSV OHLCV : corps jusqu'à 2 Mo (le validateur limite le CSV à 1,5 Mo) ; 256 Ko ailleurs.
+  app.use('/api/markets/import-csv', express.json({ limit: '2mb' }));
   app.use(express.json({ limit: '256kb' }));
 
   // Routes API strictement côté serveur

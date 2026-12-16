@@ -1,6 +1,0 @@
-{
-  "name": "Greens — Intelligence Financière Mondiale & Africaine",
-  "description": "Greens — Plateforme d'intelligence financière dédiée aux marchés mondiaux et africains (BRVM, NGX, JSE) avec analyse comparative multi-modèles Gemini et Claude.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
