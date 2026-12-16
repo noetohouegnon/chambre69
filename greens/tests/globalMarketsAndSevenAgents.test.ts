@@ -460,11 +460,9 @@ test('testGeminiConnectivity : bascule automatiquement vers gemini-3.1-flash-lit
 });
 
 test('Routes HTTP : GET /api/markets/directory, POST /api/ai/test et POST /api/ai/analyze (2 agents sur FX BCE sans MARKET_DATA_API_KEY)', async () => {
-  const prevPass = process.env.ADMIN_PASSCODE;
   const prevMarketKey = process.env.MARKET_DATA_API_KEY;
   const prevGeminiKey = process.env.GEMINI_API_KEY;
   const prevAliasKey = process.env.MY_GEMINI_API_KEY;
-  delete process.env.ADMIN_PASSCODE;
   delete process.env.MARKET_DATA_API_KEY;
   delete process.env.GEMINI_API_KEY;
   delete process.env.MY_GEMINI_API_KEY;
@@ -582,7 +580,6 @@ test('Routes HTTP : GET /api/markets/directory, POST /api/ai/test et POST /api/a
     globalThis.fetch = originalFetch;
     await srv.close();
     await fs.rm(tmpDir, { recursive: true, force: true });
-    if (prevPass !== undefined) process.env.ADMIN_PASSCODE = prevPass;
     if (prevMarketKey !== undefined) process.env.MARKET_DATA_API_KEY = prevMarketKey;
     if (prevGeminiKey !== undefined) process.env.GEMINI_API_KEY = prevGeminiKey;
     if (prevAliasKey !== undefined) process.env.MY_GEMINI_API_KEY = prevAliasKey;

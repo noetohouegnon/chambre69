@@ -398,7 +398,6 @@ test('POST /api/ai/analyze orchestre et persiste collaborativeReport 2 agents / 
     GEMINI_MODEL: process.env.GEMINI_MODEL,
     AI_BUDGET_FCFA: process.env.AI_BUDGET_FCFA,
     SESSION_SECRET: process.env.SESSION_SECRET,
-    ADMIN_PASSCODE: process.env.ADMIN_PASSCODE,
     GEMINI_FREE_RPM_LIMIT: process.env.GEMINI_FREE_RPM_LIMIT,
   };
 
@@ -407,7 +406,6 @@ test('POST /api/ai/analyze orchestre et persiste collaborativeReport 2 agents / 
   process.env.GEMINI_MODEL = 'gemini-4-hydrogen';
   process.env.AI_BUDGET_FCFA = '0';
   process.env.SESSION_SECRET = crypto.randomBytes(48).toString('hex');
-  process.env.ADMIN_PASSCODE = 'X9kP!mQ7#vR4tZ8@';
   process.env.GEMINI_FREE_RPM_LIMIT = '15';
 
   const originalFetch = globalThis.fetch;

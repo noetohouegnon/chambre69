@@ -533,7 +533,6 @@ test('P4 8 rôles spécialisés, cache honnête (originalGeneratedAt) et import 
         GEMINI_MODEL: 'gemini-3.1-flash-lite',
         AI_BUDGET_FCFA: '0',
         SESSION_SECRET: crypto.randomBytes(32).toString('hex'),
-        ADMIN_PASSCODE: 'P4rT!vN8#cX2mK6@',
       },
       async () => {
         let callCount = 0;

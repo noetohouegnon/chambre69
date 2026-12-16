@@ -560,8 +560,6 @@ test('10. [SIMULATION / MOCK] Moteur de validation détecte prix négatifs, four
 
 // 11. GreensGeminiCollaborator & POST /api/ai/analyze HTTP 422 DATA_VALIDATION_FAILED
 test('11. [SIMULATION / MOCK] GreensGeminiCollaborator et POST /api/ai/analyze bloquent (HTTP 422) si les données marché sont REJECTED', async () => {
-  const prevPass = process.env.ADMIN_PASSCODE;
-  delete process.env.ADMIN_PASSCODE;
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'greens-validation-block-'));
   const store = new AppStore(new JsonFilePersistenceAdapter(path.join(tmpDir, 'store.json')));
@@ -664,7 +662,6 @@ test('11. [SIMULATION / MOCK] GreensGeminiCollaborator et POST /api/ai/analyze b
   } finally {
     await srv.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
-    if (prevPass !== undefined) process.env.ADMIN_PASSCODE = prevPass;
   }
 });
 
@@ -807,8 +804,6 @@ test('14. [SIMULATION / MOCK] Persistance JSON des comparaisons TradingView et p
 
 // 15. Protected TradingView comparison API endpoints
 test('15. [SIMULATION / MOCK] Routes /api/comparisons/tradingview protégées (401 sans jeton, 400 invalide, CRUD complet authentifié)', async () => {
-  const prevPass = process.env.ADMIN_PASSCODE;
-  delete process.env.ADMIN_PASSCODE;
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'greens-tv-api-'));
   const store = new AppStore(new JsonFilePersistenceAdapter(path.join(tmpDir, 'store.json')));
@@ -880,14 +875,11 @@ test('15. [SIMULATION / MOCK] Routes /api/comparisons/tradingview protégées (4
   } finally {
     await srv.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
-    if (prevPass !== undefined) process.env.ADMIN_PASSCODE = prevPass;
   }
 });
 
 // 16. Rate limits on comparison mutations & zero secret leak
 test('16. [SIMULATION / MOCK] Rate limit mutation appliqué sur POST /api/comparisons/tradingview et aucune fuite de secret', async () => {
-  const prevPass = process.env.ADMIN_PASSCODE;
-  delete process.env.ADMIN_PASSCODE;
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'greens-tv-rl-'));
   const store = new AppStore(new JsonFilePersistenceAdapter(path.join(tmpDir, 'store.json')));
@@ -941,6 +933,5 @@ test('16. [SIMULATION / MOCK] Rate limit mutation appliqué sur POST /api/compar
   } finally {
     await srv.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
-    if (prevPass !== undefined) process.env.ADMIN_PASSCODE = prevPass;
   }
 });

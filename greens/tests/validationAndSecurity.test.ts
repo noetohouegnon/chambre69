@@ -449,7 +449,7 @@ test('validateOrderBody rejette les quantités inférieures à 0,01 et redactSen
 
   const sample =
     'Error calling https://api.example.com?password=SuperSecretPwd99&apikey=MYKEY123456 with sk-proj-abcdef1234567890abcdef ' +
-    'and BOOTSTRAP_SETUP_TOKEN=TokenSecretExample123456 OPENAI_API_KEY=OpenAiFakeKey987654';
+    'and EXAMPLE_SERVICE_TOKEN=TokenSecretExample123456 OPENAI_API_KEY=OpenAiFakeKey987654';
   const cleaned = redactSensitiveText(sample);
   assert.ok(!cleaned.includes('SuperSecretPwd99'));
   assert.ok(!cleaned.includes('MYKEY123456'));
@@ -523,21 +523,21 @@ test('createSensitivePathGuardMiddleware bloque /.env*, /env.local, .git, .data 
 
   // 3. Durcissement automatique des permissions POSIX de .env.local -> 0600
   if (process.platform !== 'win32') {
-    const prevBoot = process.env.BOOTSTRAP_SETUP_TOKEN;
+    const prevBoot = process.env.EXAMPLE_SERVICE_TOKEN;
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'greens-perm-'));
     try {
       const localEnvPath = path.join(tmpDir, '.env.local');
-      fs.writeFileSync(localEnvPath, 'BOOTSTRAP_SETUP_TOKEN="TempPermCheckToken998877"\n', 'utf-8');
+      fs.writeFileSync(localEnvPath, 'EXAMPLE_SERVICE_TOKEN="TempPermCheckToken998877"\n', 'utf-8');
       fs.chmodSync(localEnvPath, 0o644);
-      delete process.env.BOOTSTRAP_SETUP_TOKEN;
+      delete process.env.EXAMPLE_SERVICE_TOKEN;
 
       loadEnvFiles(tmpDir);
       const modeAfter = fs.statSync(localEnvPath).mode & 0o777;
       assert.equal(modeAfter, 0o600);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
-      if (prevBoot === undefined) delete process.env.BOOTSTRAP_SETUP_TOKEN;
-      else process.env.BOOTSTRAP_SETUP_TOKEN = prevBoot;
+      if (prevBoot === undefined) delete process.env.EXAMPLE_SERVICE_TOKEN;
+      else process.env.EXAMPLE_SERVICE_TOKEN = prevBoot;
     }
   }
 });

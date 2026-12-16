@@ -234,7 +234,7 @@ async function startServer() {
           "object-src 'none'",
           "base-uri 'self'",
           "form-action 'self'",
-          "frame-ancestors 'self' https://aistudio.google.com https://*.google.com",
+          "frame-ancestors 'self'",
         ].join('; ')
       );
     }

@@ -764,7 +764,6 @@ test('Tests 7 & 12 + HTTP : absence OpenAI/Anthropic, 404 actif réel indisponib
       NEWS_API_KEY: 'gnews_mock_test_12',
       AI_BUDGET_FCFA: '0',
       SESSION_SECRET: crypto.randomBytes(48).toString('hex'),
-      ADMIN_PASSCODE: 'K8mN!pQ5#vT2wY9@',
       GEMINI_FREE_RPM_LIMIT: '20',
     },
     async () => {

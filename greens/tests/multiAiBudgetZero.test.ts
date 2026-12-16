@@ -269,14 +269,12 @@ test('Routes HTTP : /api/ai/status (2 agents sans fuite), /api/markets/import-cs
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
     MY_GEMINI_API_KEY: process.env.MY_GEMINI_API_KEY,
     SESSION_SECRET: process.env.SESSION_SECRET,
-    ADMIN_PASSCODE: process.env.ADMIN_PASSCODE,
     AI_BUDGET_FCFA: process.env.AI_BUDGET_FCFA,
   };
 
   delete process.env.MY_GEMINI_API_KEY;
   process.env.GEMINI_API_KEY = 'AIzaSySecretUnitKeyShouldNeverLeak98765';
   process.env.SESSION_SECRET = crypto.randomBytes(48).toString('hex');
-  process.env.ADMIN_PASSCODE = 'X9kP!mQ7#vR4tZ8@';
   process.env.AI_BUDGET_FCFA = '0';
 
   const originalFetch = globalThis.fetch;
