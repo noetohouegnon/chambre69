@@ -1,0 +1,6 @@
+{
+  "name": "Greens — Intelligence Financière Mondiale & Africaine",
+  "description": "Greens — Plateforme d'intelligence financière dédiée aux marchés mondiaux et africains (BRVM, NGX, JSE) avec collaboration vérifiable entre GREENS IA et Google Gemini.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

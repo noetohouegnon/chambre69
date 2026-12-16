@@ -1,0 +1,17 @@
+node_modules/
+build/
+dist/
+dist-server/
+coverage/
+.data/
+.DS_Store
+*.log
+*.zip
+.env*
+env.local
+*.local
+!.env.example
+*.pem
+*.key
+*.db
+*.sqlite*
