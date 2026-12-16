@@ -709,7 +709,7 @@ test('P4 8 rôles spécialisés, cache honnête (originalGeneratedAt) et import 
 });
 
 test('PublicRssNewsProvider : parse RSS + Atom, déduplique, classe, relie aux actifs et tolère un flux en échec', async () => {
-  assert.equal(PUBLIC_RSS_FEEDS.length, 10);
+  assert.equal(PUBLIC_RSS_FEEDS.length, 7, "CNBC retiré : accès automatisé refusé (HTTP 403)");
   const provider = new PublicRssNewsProvider([
     PUBLIC_RSS_FEEDS[0],
     PUBLIC_RSS_FEEDS[1],

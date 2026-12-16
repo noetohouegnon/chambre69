@@ -40,6 +40,7 @@ import {
 import { BrvmMarketAdapter } from '../providers/market/brvmAdapter.ts';
 import { buildGlobalMarketsDirectory } from '../providers/market/exchangeDirectory.ts';
 import { defaultFrankfurterAdapter } from '../providers/market/frankfurterMarketAdapter.ts';
+import { defaultFredAdapter } from '../providers/market/fredMarketAdapter.ts';
 import {
   defaultFundamentalAndMacroService,
   type FundamentalAndMacroService,
@@ -263,6 +264,11 @@ export function createApiRouter(deps: ApiRouterDeps = {}): Router {
       .getAssetBySymbol(upper, Math.max(300, cacheTtlSeconds))
       .catch(() => null);
     if (fxAsset) return fxAsset;
+
+    if (mode === 'live') {
+      const fredAsset = await defaultFredAdapter.getAssetBySymbol(upper).catch(() => null);
+      if (fredAsset) return fredAsset;
+    }
 
     if (!hasCustomMarketResolver) {
       const openFx = await defaultOpenExchangeRatesAdapter
@@ -686,19 +692,24 @@ export function createApiRouter(deps: ApiRouterDeps = {}): Router {
         return;
       }
 
-      const [fxResult, alphaOverview] = await Promise.all([
+      const [fxResult, alphaOverview, fredResult] = await Promise.all([
         defaultFrankfurterAdapter.fetchFxAssets(Math.max(300, settings.cacheTtlSeconds)),
         hasCustomMarketResolver || getLiveMarketProvider().getStatus().configured
           ? provider.getGlobalOverview(settings.cacheTtlSeconds).catch(() => null)
           : Promise.resolve(null),
+        defaultFredAdapter.fetchAssets().catch(() => ({ assets: [] as MarketAsset[], status: 'ERROR' as const, error: 'FRED indisponible' })),
       ]);
+      const fredIndices = fredResult.assets.filter((a) => a.category === 'INDICE');
+      const fredCommodities = fredResult.assets.filter((a) => a.category !== 'INDICE');
 
       const combinedIndices = dedupeAssetsBySymbol([
         importedAssets,
         alphaOverview?.indices ?? [],
+        fredIndices,
       ]);
       const combinedFx = dedupeAssetsBySymbol([
         alphaOverview?.commoditiesAndFx ?? [],
+        fredCommodities,
         fxResult.assets,
       ]);
 
@@ -708,7 +719,10 @@ export function createApiRouter(deps: ApiRouterDeps = {}): Router {
           : null,
         alphaOverview
           ? 'Alpha Vantage EOD actif (SPY, QQQ, DIA)'
-          : 'Flux actions US non configuré (MARKET_DATA_API_KEY absente — utilisez l’import CSV TradingView à 0 FCFA)',
+          : 'Alpha Vantage non configuré (MARKET_DATA_API_KEY absente)',
+        fredResult.assets.length > 0
+          ? `FRED actif : ${fredResult.assets.length} séries en clôture journalière (indices US/Japon, pétrole, gaz)`
+          : `FRED indisponible${fredResult.error ? ` (${fredResult.error})` : ''}`,
         fxResult.assets.length > 0
           ? `Frankfurter BCE FX actif (${fxResult.assets.length} paires)`
           : fxResult.error ?? 'Flux FX BCE indisponible',
@@ -716,16 +730,16 @@ export function createApiRouter(deps: ApiRouterDeps = {}): Router {
 
       res.json({
         mode: 'live',
-        providerName: 'GREENS Live (Frankfurter BCE FX + Import CSV OHLCV + Alpha Vantage EOD)',
+        providerName: 'GREENS Live (FRED clôtures + Frankfurter BCE FX + Import CSV OHLCV + Alpha Vantage EOD)',
         isDemo: false,
         freshnessStatus:
           importedAssets.length > 0 && !alphaOverview
             ? 'IMPORTED'
-            : alphaOverview?.freshnessStatus ?? fxResult.status,
+            : alphaOverview?.freshnessStatus ?? (fredResult.assets.length > 0 ? 'END_OF_DAY' : fxResult.status),
         fetchedAt: alphaOverview?.fetchedAt ?? new Date().toISOString(),
         quotaSummary: defaultMarketQuotaGuard.getSnapshot(),
         licenseNotice:
-          'Budget 0 FCFA : Frankfurter/BCE (MIT sans clé), exports CSV OHLCV importés et Alpha Vantage EOD (25 req/j). Aucune donnée fictive présentée comme réelle.',
+          'Budget 0 FCFA : FRED (clôtures journalières, usage personnel), Frankfurter/BCE (sans clé), exports CSV OHLCV importés et Alpha Vantage EOD (25 req/j, clé gratuite). Aucune cotation temps réel ; aucune donnée fictive présentée comme réelle.',
         notice: noticeParts.join(' · '),
         generatedAt: new Date().toISOString(),
         coverage: alphaOverview?.coverage ?? getLiveMarketProvider().getExchangeCoverages()[0],
@@ -887,18 +901,19 @@ export function createApiRouter(deps: ApiRouterDeps = {}): Router {
         return;
       }
 
-      const [fxRes, alphaAssets] = await Promise.all([
+      const [fxRes, alphaAssets, fredRes] = await Promise.all([
         defaultFrankfurterAdapter.fetchFxAssets(Math.max(300, settings.cacheTtlSeconds)),
         hasCustomMarketResolver || getLiveMarketProvider().getStatus().configured
           ? provider.getAllAssets(settings.cacheTtlSeconds).catch(() => [] as MarketAsset[])
           : Promise.resolve([] as MarketAsset[]),
+        defaultFredAdapter.fetchAssets().catch(() => ({ assets: [] as MarketAsset[] })),
       ]);
 
       res.json({
         mode: 'live',
         isDemo: false,
         quotaSummary: defaultMarketQuotaGuard.getSnapshot(),
-        assets: dedupeAssetsBySymbol([importedAssets, alphaAssets, fxRes.assets]),
+        assets: dedupeAssetsBySymbol([importedAssets, alphaAssets, fredRes.assets, fxRes.assets]),
       });
     } catch (err: unknown) {
       const mapped = mapUpstreamErrorStatus(err, 'MARKET_PROVIDER_ERROR');
@@ -1594,6 +1609,9 @@ export function createApiRouter(deps: ApiRouterDeps = {}): Router {
             .catch(() => null);
         }
         if (!liveAsset) {
+          liveAsset = await defaultFredAdapter.getAssetBySymbol(existing.symbol).catch(() => null);
+        }
+        if (!liveAsset) {
           const liveMarket = resolveMarketProvider('live');
           try {
             liveAsset = await liveMarket.getAssetBySymbol(
@@ -1904,13 +1922,14 @@ export function createApiRouter(deps: ApiRouterDeps = {}): Router {
         const demoAssets = await activeMarket.getAllAssets(settings.cacheTtlSeconds);
         assets = dedupeAssetsBySymbol([importedAssets, demoAssets]);
       } else {
-        const [fxRes, alphaAssets] = await Promise.all([
+        const [fxRes, alphaAssets, fredRes] = await Promise.all([
           defaultFrankfurterAdapter.fetchFxAssets(Math.max(300, settings.cacheTtlSeconds)),
           hasCustomMarketResolver || getLiveMarketProvider().getStatus().configured
             ? activeMarket.getAllAssets(settings.cacheTtlSeconds).catch(() => [] as MarketAsset[])
             : Promise.resolve([] as MarketAsset[]),
+          defaultFredAdapter.fetchAssets().catch(() => ({ assets: [] as MarketAsset[] })),
         ]);
-        assets = dedupeAssetsBySymbol([importedAssets, alphaAssets, fxRes.assets]);
+        assets = dedupeAssetsBySymbol([importedAssets, alphaAssets, fredRes.assets, fxRes.assets]);
       }
 
       const fullState = await store.getPortfolioState(assets, marketMode);
@@ -1946,6 +1965,9 @@ export function createApiRouter(deps: ApiRouterDeps = {}): Router {
         asset = await defaultFrankfurterAdapter
           .getAssetBySymbol(parsed.data.symbol, Math.max(300, settings.cacheTtlSeconds))
           .catch(() => null);
+      }
+      if (!asset && marketMode === 'live') {
+        asset = await defaultFredAdapter.getAssetBySymbol(parsed.data.symbol).catch(() => null);
       }
 
       if (!asset) {

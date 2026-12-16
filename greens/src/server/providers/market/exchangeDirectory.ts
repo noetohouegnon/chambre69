@@ -12,6 +12,7 @@ import { DemoMarketProvider } from './demoMarketProvider.ts';
 import { defaultFinnhubAdapter } from './finnhubAdapter.ts';
 import { defaultFmpAdapter } from './fmpAdapter.ts';
 import { defaultFrankfurterAdapter } from './frankfurterMarketAdapter.ts';
+import { defaultFredAdapter } from './fredMarketAdapter.ts';
 import {
   defaultImportedDatasetStore,
   type ImportedDatasetStore,
@@ -747,6 +748,7 @@ export async function buildGlobalMarketsDirectory(
   options?: {
     fxAssetsOverride?: MarketAsset[];
     openFxAssetsOverride?: MarketAsset[];
+    fredAssetsOverride?: MarketAsset[];
     datasetStore?: ImportedDatasetStore;
   }
 ): Promise<GlobalMarketsDirectoryPayload> {
@@ -786,6 +788,19 @@ export async function buildGlobalMarketsDirectory(
     }
   }
 
+  // Clôtures journalières FRED (sans clé) : indices US/Japon et matières premières énergétiques
+  let fredAssets: MarketAsset[] = [];
+  if (marketMode === 'live') {
+    fredAssets =
+      options?.fredAssetsOverride ??
+      (options?.fxAssetsOverride !== undefined
+        ? []
+        : await defaultFredAdapter
+            .fetchAssets()
+            .then((r) => r.assets)
+            .catch(() => [] as MarketAsset[]));
+  }
+
   let alphaAssets: MarketAsset[] = [];
   if (marketMode === 'live' && getLiveMarketProvider().getStatus().configured) {
     alphaAssets = await getLiveMarketProvider()
@@ -823,7 +838,15 @@ export async function buildGlobalMarketsDirectory(
       ? ` Paire FX ${meta.currency} réelle disponible (Frankfurter BCE / Open ER-API).`
       : '';
 
-    if (meta.code === 'NYSE' || meta.code === 'NASDAQ') {
+    const fredForEx = fredAssets.filter((a) => a.exchangeCode === meta.code);
+    if (fredForEx.length > 0 && alphaAssets.length === 0) {
+      dataStatus = fredForEx.some((a) => a.isStale) ? 'CACHED' : 'HISTORICAL';
+      statusDetail = `Indice de référence en clôture journalière via FRED (${fredForEx
+        .map((a) => a.symbol)
+        .join(', ')}) — pas de cotation temps réel ni d’actions individuelles sans clé/CSV.${
+        importedForEx.length > 0 ? ` ${importedForEx.length} série(s) CSV importée(s).` : ''
+      }${fxNote}`;
+    } else if (meta.code === 'NYSE' || meta.code === 'NASDAQ') {
       dataStatus =
         alphaAssets.length > 0
           ? avStatus
@@ -927,6 +950,9 @@ export async function buildGlobalMarketsDirectory(
   }
   for (const a of alphaAssets) {
     pushAsset(a);
+  }
+  for (const a of fredAssets) {
+    pushAsset(a, a.isStale ? 'CACHED' : 'HISTORICAL');
   }
   for (const fx of liveFxAssets) {
     pushAsset(fx, fx.freshnessStatus === 'CACHED' ? 'CACHED' : fxStatus === 'UNAVAILABLE' ? 'DELAYED' : fxStatus);

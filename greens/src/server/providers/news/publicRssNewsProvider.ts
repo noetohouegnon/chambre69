@@ -47,7 +47,7 @@ export const PUBLIC_RSS_FEEDS: RssFeedConfig[] = [
   {
     id: 'france24_eco',
     name: 'France 24 Éco-Tech',
-    url: 'https://www.france24.com/fr/eco-tech/rss',
+    url: 'https://www.france24.com/fr/%C3%A9co-tech/rss',
     language: 'fr',
     defaultRegion: 'GLOBAL',
     verificationStatus: 'verified_rss',
@@ -93,36 +93,6 @@ export const PUBLIC_RSS_FEEDS: RssFeedConfig[] = [
     verificationStatus: 'verified_rss',
     defaultCategory: 'african_markets',
     defaultCountry: 'Afrique',
-  },
-  {
-    id: 'cnbc_world',
-    name: 'CNBC World Markets',
-    url: 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100727362',
-    language: 'en',
-    defaultRegion: 'GLOBAL',
-    verificationStatus: 'verified_rss',
-    defaultCategory: 'global_markets',
-    defaultCountry: 'Monde',
-  },
-  {
-    id: 'cnbc_finance',
-    name: 'CNBC Finance',
-    url: 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664',
-    language: 'en',
-    defaultRegion: 'GLOBAL',
-    verificationStatus: 'verified_rss',
-    defaultCategory: 'global_markets',
-    defaultCountry: 'États-Unis',
-  },
-  {
-    id: 'cnbc_earnings',
-    name: 'CNBC Earnings',
-    url: 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=15839135',
-    language: 'en',
-    defaultRegion: 'GLOBAL',
-    verificationStatus: 'verified_rss',
-    defaultCategory: 'earnings_results',
-    defaultCountry: 'États-Unis',
   },
 ];
 
@@ -541,7 +511,7 @@ export class PublicRssNewsProvider {
       isDemo: false,
       notice:
         okSources > 0
-          ? `Veille réelle gratuite (0 FCFA) agrégeant ${okSources} flux officiels/presse (BCE, Fed, France 24, BBC, AllAfrica, CNBC).`
+          ? `Veille réelle gratuite (0 FCFA) agrégeant ${okSources} flux officiels/presse (BCE, Fed, France 24, BBC, AllAfrica).`
           : 'Aucun flux RSS public joignable actuellement (vérifiez la connectivité réseau).',
       generatedAt: nowIso,
       fetchedAt,
