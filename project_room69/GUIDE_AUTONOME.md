@@ -52,11 +52,21 @@ Cliquez sur la ligne rouge → **deploy** → l'étape en rouge. Les causes les 
 
 ## 4. Expliquer l'administration à Nafi
 
-### Avant de commencer (une seule fois, 10 minutes)
-1. Nafi crée son compte gratuit sur https://github.com, avec **son** adresse e-mail et **son** mot de passe.
-2. Vous l'invitez : dépôt → *Settings → Collaborators → Add people*. Elle accepte l'e-mail reçu.
-3. Elle crée sa clé d'accès sur https://github.com/settings/tokens/new : une note (`Administration Chambre 69`), une expiration (1 an), la case **`repo`**, puis *Generate token*. Elle copie la clé (`ghp_…`) et la garde à l'abri : **elle ne sera plus affichée**.
-4. Elle ouvre `https://VOTRE-SITE/admin`, clique **« Sign In Using Access Token »** et colle la clé.
+### Méthode simple : une clé unique, installée par vous (5 minutes, une fois)
+Nafi n'a **pas besoin de compte GitHub**. C'est vous qui la connectez, sur son téléphone ou son ordinateur.
+1. Sur https://github.com/settings/personal-access-tokens/new (compte GitHub de l'administrateur, le vôtre ou un compte dédié) :
+   - **Token name** : `chambre69-admin`
+   - **Expiration** : 1 an (notez la date de renouvellement dans votre agenda)
+   - **Repository access** : *Only select repositories* → `chambre69`
+   - **Repository permissions** → **Contents : Read and write** (Metadata : Read se met seul)
+2. *Generate token*, puis copiez la clé (`github_pat_…`). Elle ne sera plus affichée.
+3. Sur l'appareil de Nafi, ouvrez `https://chambre69.sn/admin` → **« Sign In Using Access Token »** → collez la clé. L'appareil s'en souvient : Nafi n'a plus rien à saisir.
+4. **Ne l'envoyez jamais par message** : saisissez-la vous-même sur l'appareil.
+
+Les modifications apparaissent dans l'historique GitHub au nom du compte qui a créé la clé (votre nom, ou un nom neutre avec un compte dédié `chambre69-boutique` invité comme collaborateur).
+Si la clé est perdue ou volée : supprimez-la sur https://github.com/settings/personal-access-tokens et créez-en une autre.
+Si GitHub la refuse, utilisez une clé classique (https://github.com/settings/tokens/new, case `repo`).
+Quand la clé expire (dans 1 an), `/admin` redemande une connexion : refaites les étapes 1 à 3.
 
 ### Ce qu'elle fait au quotidien (détail dans `ADMINISTRATION.md`)
 - **Ajouter une pièce** : *Produits → Nouveau* → photos, nom, maison, catégorie, prix → *Enregistrer*.

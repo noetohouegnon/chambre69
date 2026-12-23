@@ -13,29 +13,25 @@ Adresse : **https://VOTRE-SITE/admin** (par exemple `https://chambre69.sn/admin`
 
 ---
 
-## 1. Mise en place (une seule fois, environ 10 minutes)
+## 1. Mise en place (une seule fois, environ 5 minutes)
 
-### a) Pour Noé (propriétaire du dépôt GitHub)
-1. Sur https://github.com/noetohouegnon/chambre69 → **Settings** → **Collaborators** → **Add people**.
-2. Saisissez le nom d'utilisateur GitHub ou l'e-mail de la gérante, puis **Add**.
+La gérante n'a **pas besoin de compte GitHub**. Le développeur crée une clé d'accès limitée à ce seul site et la saisit sur l'appareil de la gérante.
 
-### b) Pour la gérante : créer sa clé d'accès (5 minutes)
-La connexion à l'administration se fait avec une **clé d'accès personnelle** GitHub (un long code, comme un mot de passe).
-1. Créez un compte gratuit sur https://github.com (si ce n'est pas déjà fait).
-2. Acceptez l'invitation reçue par e-mail (bouton **Accept invitation**).
-3. Ouvrez https://github.com/settings/tokens/new et remplissez :
-   - **Note** : `Administration Chambre 69`
-   - **Expiration** : `90 days` ou `1 year` (notez la date de renouvellement dans votre agenda)
-   - cochez la case **`repo`** (la première de la liste)
-4. Tout en bas, cliquez sur **Generate token**, puis **copiez la clé** (elle commence par `ghp_…`).
-   Elle ne sera plus affichée : gardez-la dans un endroit sûr (gestionnaire de mots de passe, ou notes protégées).
-5. Ouvrez **https://VOTRE-SITE/admin** → **« Se connecter avec un jeton d'accès »** → collez la clé → validez.
-   L'ordinateur ou le téléphone s'en souvient ensuite.
+### Pour le développeur
+1. Ouvrez https://github.com/settings/personal-access-tokens/new et remplissez :
+   - **Token name** : `chambre69-admin`
+   - **Expiration** : 1 an (notez la date de renouvellement dans votre agenda)
+   - **Repository access** : *Only select repositories* → `chambre69`
+   - **Repository permissions** → **Contents : Read and write**
+2. Cliquez **Generate token** et copiez la clé (`github_pat_…`). Elle ne sera plus affichée.
+3. Sur l'appareil de la gérante, ouvrez **https://VOTRE-SITE/admin** → **« Sign In Using Access Token »** → collez la clé → validez.
+   L'appareil s'en souvient ensuite : la gérante ouvre `/admin` et c'est connecté.
 
-> **Cette clé donne le droit de modifier le site : ne la partagez avec personne.** Si elle est perdue ou volée,
-> supprimez-la sur https://github.com/settings/tokens et créez-en une autre.
-> Seules les personnes invitées sur le dépôt peuvent enregistrer des modifications.
-> Quand la clé expire, l'administration redemande une connexion : refaites les étapes 3 à 5.
+> **Cette clé donne le droit de modifier le site : ne l'envoyez jamais par message.**
+> Si elle est perdue ou volée, supprimez-la sur https://github.com/settings/personal-access-tokens et créez-en une autre.
+> Quand elle expire, l'administration redemande une connexion : refaites les étapes 1 à 3.
+> Les modifications apparaissent dans l'historique GitHub au nom du compte qui a créé la clé.
+> Si GitHub refuse ce type de clé, utilisez une clé classique : https://github.com/settings/tokens/new, case `repo` cochée.
 
 ---
 
