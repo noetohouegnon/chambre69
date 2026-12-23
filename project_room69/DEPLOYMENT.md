@@ -6,24 +6,18 @@ Il est hébergé sur **OVH (hébergement web Perso)** ; toute modification de la
 
 ---
 
-## 1. Rendre le dépôt privé (à faire en premier, 1 minute)
+## 1. Protéger le dépôt (à vérifier en premier, 1 minute)
 
-Le dépôt `noetohouegnon/chambre69` est aujourd'hui **public** : n'importe qui peut le lire.
+Le dépôt `noetohouegnon/chambre69` doit rester **privé** : il contient tout le code et le catalogue.
 
 1. https://github.com/noetohouegnon/chambre69 → **Settings** (onglet en haut à droite).
-2. Tout en bas, section **Danger Zone** → **Change repository visibility** → **Make private** → confirmez.
-3. **Settings → Collaborators** : vérifiez que la liste ne contient que vous
-   (au 19 novembre 2026, vous êtes le seul). Retirez toute personne inconnue.
-4. **Settings → Deploy keys** et **Settings → Integrations / GitHub Apps** : retirez ce que vous ne reconnaissez pas
-   (gardez Vercel, et Claude si vous continuez à l'utiliser).
+2. Tout en bas, **Danger Zone** → vérifiez que la visibilité est **Private** (sinon : **Change repository visibility** → **Make private**).
+3. **Settings → Collaborators** : la liste ne doit contenir que les personnes autorisées. Retirez toute personne inconnue.
+4. **Settings → Deploy keys** et **Settings → Integrations / GitHub Apps** : retirez ce que vous ne reconnaissez pas (gardez Vercel).
 5. Facultatif : **Settings → Branches** → protégez `main` contre la suppression.
 
-Ensuite, personne ne voit ni ne modifie les fichiers sans que vous l'ayez invité
-(**Settings → Collaborators → Add people**, par exemple pour la gérante : voir `ADMINISTRATION.md`).
-
-> L'ancienne équipe conserve sa propre copie (`Hodavia05/Chambre69`) de l'**ancienne** version :
-> vous ne pouvez pas la leur retirer, mais tout le travail actuel (V2, charte, administration, corrections)
-> n'existe que dans votre dépôt. Son ancien site Vercel (`chambre69-74u7-one.vercel.app`) est distinct du vôtre.
+Ensuite, personne ne voit ni ne modifie les fichiers sans invitation
+(**Settings → Collaborators → Add people** ; la gérante n'a pas besoin de compte : voir `ADMINISTRATION.md`).
 
 ---
 

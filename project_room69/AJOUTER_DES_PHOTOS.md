@@ -1,6 +1,6 @@
 # Ajouter des photos au site (procédure)
 
-À utiliser quand de nouvelles photos arrivent (par exemple en janvier), par le développeur ou par la gérante.
+À utiliser quand de nouvelles photos arrivent (par exemple en janvier), par le responsable technique ou par la gérante.
 
 ## 1. Préparer les photos
 - Fichiers **originaux** (pas passés par WhatsApp ou une appli qui compresse).
@@ -27,13 +27,5 @@ GitHub → **Actions** → « Mise en ligne OVH » → **Run workflow**.
 ## 5. Les pièces qui attendent de meilleures photos
 Voir `PHOTOS_A_REFAIRE.md` : 9 pièces masquées (dont 3 soutiens-gorge Curvy Kate / Freya) et la liste des photos à améliorer. Les photos de ces pièces sont à traiter en priorité.
 
-## 6. Si vous passez par l'assistant (IA) en janvier
-Il suffit de lui donner :
-1. le dépôt `noetohouegnon/chambre69` (dossier `project_room69`) ;
-2. les photos (à placer dans le dépôt ou à lui envoyer) ;
-3. pour chaque pièce : nom, maison, catégorie, prix, tailles, et à quelle pièce existante la photo appartient.
-
-Modèle de demande :
-> « Projet Chambre 69 (dépôt `noetohouegnon/chambre69`, dossier `project_room69`). Lis `GUIDE_AUTONOME.md` et `AJOUTER_DES_PHOTOS.md`. Voici N photos : [liste pièce → fichiers]. Ajoute-les à ces pièces, vérifie le rendu mobile et bureau, puis pousse sur `main`. »
-
-Les photos ajoutées sont automatiquement allégées et recadrées en deux tailles (480 et 960 px) à la mise en ligne.
+## 6. Si un développeur doit intervenir
+Donnez-lui : le dépôt `noetohouegnon/chambre69` (dossier `project_room69`), les photos originales, et pour chaque pièce : nom, maison, catégorie, prix, tailles, ou la pièce existante concernée. Les photos ajoutées sont automatiquement allégées et recadrées en deux tailles (480 et 960 px) à la mise en ligne.

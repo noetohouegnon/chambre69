@@ -1,6 +1,6 @@
-# Guide autonome — tout faire sans assistant
+# Guide d'exploitation — gérer le site au quotidien
 
-À lire si l'assistant n'est plus disponible (quota épuisé, nouvelle conversation…). Tout est décrit pas à pas, en mots simples.
+Destiné à **Monsieur Doré**, responsable technique du site : tout ce qu'il faut pour le faire vivre, pas à pas, en mots simples.
 
 ## 1. Où est quoi
 
@@ -52,8 +52,8 @@ Cliquez sur la ligne rouge → **deploy** → l'étape en rouge. Les causes les 
 
 ## 4. Expliquer l'administration à Nafi
 
-### Méthode simple : une clé unique, installée par vous (5 minutes, une fois)
-Nafi n'a **pas besoin de compte GitHub**. C'est vous qui la connectez, sur son téléphone ou son ordinateur.
+### Méthode simple : une clé unique, installée par le responsable technique (5 minutes, une fois)
+Nafi n'a **pas besoin de compte GitHub**. C'est le responsable technique qui la connecte, sur son téléphone ou son ordinateur.
 1. Sur https://github.com/settings/personal-access-tokens/new (compte GitHub de l'administrateur, le vôtre ou un compte dédié) :
    - **Token name** : `chambre69-admin`
    - **Expiration** : 1 an (notez la date de renouvellement dans votre agenda)
@@ -63,7 +63,7 @@ Nafi n'a **pas besoin de compte GitHub**. C'est vous qui la connectez, sur son t
 3. Sur l'appareil de Nafi, ouvrez `https://chambre69.sn/admin` → **« Sign In Using Access Token »** → collez la clé. L'appareil s'en souvient : Nafi n'a plus rien à saisir.
 4. **Ne l'envoyez jamais par message** : saisissez-la vous-même sur l'appareil.
 
-Les modifications apparaissent dans l'historique GitHub au nom du compte qui a créé la clé (votre nom, ou un nom neutre avec un compte dédié `chambre69-boutique` invité comme collaborateur).
+Les modifications apparaissent dans l'historique GitHub au nom du compte qui a créé la clé (le nom du titulaire du compte, ou un nom neutre avec un compte dédié `chambre69-boutique` invité comme collaborateur).
 Si la clé est perdue ou volée : supprimez-la sur https://github.com/settings/personal-access-tokens et créez-en une autre.
 Si GitHub la refuse, utilisez une clé classique (https://github.com/settings/tokens/new, case `repo`).
 Quand la clé expire (dans 1 an), `/admin` redemande une connexion : refaites les étapes 1 à 3.
@@ -95,8 +95,8 @@ on:
 ```
 Les modifications de code, elles, restent manuelles.
 
-## 5. Ajouter des photos vous-même (sans assistant)
-1. Ouvrez `/admin` avec **votre** clé d'accès (créée comme pour Nafi).
+## 5. Ajouter des photos
+1. Ouvrez `/admin` avec la clé d'accès (créée comme pour Nafi).
 2. *Produits* → choisissez la pièce → *Photos* → **Ajouter** → sélectionnez les fichiers (originaux, pas transférés par une application).
 3. Glissez pour mettre la **meilleure photo en première**. *Enregistrer*.
 4. Pour une **nouvelle** pièce : *Produits → Nouveau*. Nom, maison, catégorie, photos ; le reste est facultatif.
@@ -118,14 +118,7 @@ Les modifications de code, elles, restent manuelles.
 - Ne partagez pas de mot de passe ni de clé dans une conversation ou une capture d'écran.
 - Ne touchez pas aux enregistrements **MX** du domaine (ce sont les e-mails).
 
-## 8. Reprendre avec un assistant (nouvelle conversation)
-Pour économiser les ressources, commencez toujours une nouvelle conversation par ce texte :
-
-> Projet Chambre 69 : site React/Vite, dépôt GitHub `noetohouegnon/chambre69` (dossier `project_room69`), branche `main`. Démonstration sur Vercel (chambre69-sknk), site public sur OVH (chambre69.sn) livré par un robot GitHub manuel. Lis `README.md`, `DEPLOYMENT.md`, `ADMINISTRATION.md` et `GUIDE_AUTONOME.md`. Je veux : [votre demande, une seule].
-
-Une conversation par sujet. Des demandes précises. Envoyer des captures d'écran recadrées plutôt que des photos de l'écran.
-
-## 9. Ce qui reste à faire (par ordre d'utilité)
+## 8. Ce qui reste à faire (par ordre d'utilité)
 1. **Validation** du site par Nafi sur Vercel.
 2. **Photos** : les deux Curvy Kate, la Freya « Signature », et des vues supplémentaires pour les pièces Chambre 69.
 3. **Prix, tailles, témoignages réels**, horaires confirmés : tout se saisit dans `/admin`.

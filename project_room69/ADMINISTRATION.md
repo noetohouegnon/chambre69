@@ -1,6 +1,6 @@
 # Gérer le site Chambre 69 soi-même
 
-L'espace d'administration permet, sans développeur :
+L'espace d'administration permet, sans compétence technique :
 
 - d'**ajouter une pièce** (photos, nom, maison, catégorie, prix, tailles…) ;
 - de **retirer une pièce** du site (temporairement ou définitivement) ;
@@ -15,9 +15,9 @@ Adresse : **https://VOTRE-SITE/admin** (par exemple `https://chambre69.sn/admin`
 
 ## 1. Mise en place (une seule fois, environ 5 minutes)
 
-La gérante n'a **pas besoin de compte GitHub**. Le développeur crée une clé d'accès limitée à ce seul site et la saisit sur l'appareil de la gérante.
+La gérante n'a **pas besoin de compte GitHub**. Le responsable technique crée une clé d'accès limitée à ce seul site et la saisit sur l'appareil de la gérante.
 
-### Pour le développeur
+### Pour le responsable technique
 1. Ouvrez https://github.com/settings/personal-access-tokens/new et remplissez :
    - **Token name** : `chambre69-admin`
    - **Expiration** : 1 an (notez la date de renouvellement dans votre agenda)
@@ -77,12 +77,12 @@ et le regroupement par maison.
 
 ## 3. Bon à savoir
 - **Rien n'est perdu** : chaque modification est enregistrée dans l'historique GitHub et peut être annulée
-  (demandez à Noé ou à un développeur).
+  (demandez au responsable technique).
 - Si une modification n'apparaît pas après 5 minutes, rafraîchissez la page du site
   (ou videz le cache du navigateur).
 - **Photos** : privilégiez des photos nettes, en lumière naturelle, sur fond calme
   (voir la charte graphique, page « Direction photo »). Format portrait idéal.
-- Pour ajouter une **nouvelle maison** (marque) à la liste, demandez à un développeur :
+- Pour ajouter une **nouvelle maison** (marque) à la liste, demandez au responsable technique :
   c'est une ligne à ajouter dans `public/admin/config.yml`.
 
 ## 4. Pour un développeur
