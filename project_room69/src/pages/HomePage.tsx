@@ -12,7 +12,7 @@ import { track } from '../lib/analytics';
 
 const pick = (slugs: string[]) => slugs.map((s) => BY_SLUG.get(s)).filter(Boolean) as Product[];
 
-const HERO = pick(['soutien-gorge-naked-ysabel-mora', 'nuisette-traditionnelle-modele-03', 'soutien-gorge-morgan-elomi']);
+const HERO = pick(['soutien-gorge-naked-ysabel-mora']);
 const HERITAGE = pick(['nuisette-traditionnelle-modele-01', 'chaines-de-taille-modele-01', 'senteur-et-encens-modele-05', 'nuisette-traditionnelle-modele-02']);
 const BRIDE = pick(['ensemble-kimono-blanc-de-lait', 'ensemble-kimono-et-robe-de-soie', 'porte-jarretelles-zsa-dita-von-teese']);
 
@@ -54,18 +54,11 @@ export function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-[1.25fr_1fr] gap-3 sm:gap-4">
-            {HERO[0] && (
-              <Link to={`/boutique/${HERO[0].slug}`} className="row-span-2 overflow-hidden rounded-2xl bg-ink-3">
-                <Img image={HERO[0].images[0]} alt={`${HERO[0].name}, ${HERO[0].brand}`} priority sizes="(min-width:1024px) 28vw, 55vw" className="h-full w-full" />
-              </Link>
-            )}
-            {HERO.slice(1).map((p) => (
-              <Link key={p.slug} to={`/boutique/${p.slug}`} className="aspect-[4/5] overflow-hidden rounded-2xl bg-ink-3">
-                <Img image={p.images[0]} alt={`${p.name}, ${p.brand}`} sizes="(min-width:1024px) 20vw, 40vw" className="h-full w-full" />
-              </Link>
-            ))}
-          </div>
+          {HERO[0] && (
+            <Link to={`/boutique/${HERO[0].slug}`} className="mx-auto block aspect-[4/5] w-full max-w-md overflow-hidden rounded-2xl bg-ink-3 lg:ml-auto lg:mr-0">
+              <Img image={HERO[0].images[0]} alt={`${HERO[0].name}, ${HERO[0].brand}`} priority sizes="(min-width:1024px) 34vw, 90vw" className="h-full w-full" />
+            </Link>
+          )}
         </div>
       </section>
 
